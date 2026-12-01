@@ -1,14 +1,35 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { TRIPS, getTrip, perPerson, type Trip } from '../data/trips';
 
 /**
- * Prototype state. Mirrors the variable collections in the Figma file:
- *  - "TravelBuddy prototype state"   (trip/*, discover/*, wizard/*)
- *  - "Organizer trip lifecycle"      (state, filter, show-*)
- *  - "M3 · Review and join a trip"   (join/*, details/*, success/*)
- * Derived Figma variables (labels, colours, is-* flags) are computed in `useDerived`.
+ * Prototype state, modelled on the M2 conceptual model:
+ *  - Participation links Sophia to a trip: Interested → Confirmed / Waitlisted (Declined = removed).
+ *  - Shared cost is derived from the confirmed count, so joins / cancellations update it everywhere.
+ *  - Every state change posts a notification (visibility of system status).
  */
+export type Participation = 'interested' | 'confirmed' | 'waitlisted' | 'declined';
 export type OrganizerState = 'pending' | 'confirmed' | 'closed';
 export type OrganizerFilter = 'all' | OrganizerState;
+
+export type NoticeKind =
+  | 'cost-change'
+  | 'verified'
+  | 'joined'
+  | 'left'
+  | 'waitlisted'
+  | 'saved'
+  | 'published'
+  | 'organizer-confirmed'
+  | 'organizer-closed'
+  | 'spot-accepted';
+
+export interface Notice {
+  id: string;
+  kind: NoticeKind;
+  tripId?: string;
+  read: boolean;
+  time: string;
+}
 
 export interface TripDraft {
   title: string;
@@ -50,57 +71,46 @@ export const initialDraft: TripDraft = {
 };
 
 export interface ProtoState {
-  // wizard draft (10a–10e)
-  draft: TripDraft;
-  // trip/*
-  waitlistJoined: boolean;
-  published: boolean;
-  quebecConfirmed: boolean;
-  extra1Joined: boolean; // A day in the Laurentians
-  extra2Joined: boolean; // Mont-Saint-Hilaire hike
-  // discover/*
+  participation: Record<string, Participation>;
   radiusKm: 50 | 150 | 300 | 500;
-  // wizard/*
+  draft: TripDraft;
   travelers: number;
-  // organizer lifecycle
+  published: boolean;
   organizerState: OrganizerState;
   filter: OrganizerFilter;
-  // join/*
-  consent: boolean;
-  showConsentError: boolean;
-  savedInterested: boolean;
-  // details/* + success/* "Show more" toggles, keyed by section id
+  /** Laurentians cabin weekend roster changes made by the organizer */
+  julesOffered: boolean;
+  reminded: string[];
   expanded: Record<string, boolean>;
-  // messages Sophia typed in the prototype, per trip chat
   sent: Record<string, { text: string; time: string }[]>;
-  notificationsRead: boolean;
+  notifications: Notice[];
 }
 
 const initialState: ProtoState = {
-  draft: initialDraft,
-  waitlistJoined: false,
-  published: false,
-  quebecConfirmed: false,
-  extra1Joined: false,
-  extra2Joined: false,
+  participation: { 'mont-tremblant': 'interested' },
   radiusKm: 300,
+  draft: initialDraft,
   travelers: 4,
+  published: false,
   organizerState: 'pending',
   filter: 'all',
-  consent: false,
-  showConsentError: false,
-  savedInterested: false,
+  julesOffered: false,
+  reminded: [],
   expanded: {},
   sent: {},
-  notificationsRead: false,
+  notifications: [
+    { id: 'n-cost', kind: 'cost-change', tripId: 'laurentians-cabin', read: false, time: 'Today · 9:05' },
+    { id: 'n-verified', kind: 'verified', read: true, time: '1 hour ago' },
+  ],
 };
 
-const STORAGE_KEY = 'travelbuddy-prototype-state-v1';
+const STORAGE_KEY = 'travelbuddy-prototype-state-v2';
 
 interface Ctx {
   state: ProtoState;
   set: (patch: Partial<ProtoState> | ((s: ProtoState) => Partial<ProtoState>)) => void;
   toggle: (sectionId: string) => void;
+  notify: (kind: NoticeKind, tripId?: string) => void;
   reset: () => void;
 }
 
@@ -114,6 +124,11 @@ function load(): ProtoState {
     /* storage unavailable — fall back to defaults */
   }
   return initialState;
+}
+
+function nowLabel() {
+  const d = new Date();
+  return `Just now · ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -135,9 +150,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((s) => ({ ...s, expanded: { ...s.expanded, [id]: !s.expanded[id] } }));
   }, []);
 
+  const notify = useCallback((kind: NoticeKind, tripId?: string) => {
+    setState((s) => ({
+      ...s,
+      notifications: [{ id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, kind, tripId, read: false, time: nowLabel() }, ...s.notifications],
+    }));
+  }, []);
+
   const reset = useCallback(() => setState(initialState), []);
 
-  const value = useMemo(() => ({ state, set, toggle, reset }), [state, set, toggle, reset]);
+  const value = useMemo(() => ({ state, set, toggle, notify, reset }), [state, set, toggle, notify, reset]);
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
 
@@ -147,49 +169,123 @@ export function useStore() {
   return ctx;
 }
 
-/** Values Figma stored as separate variables but which are pure functions of state. */
+/* ---------------- Trip participation ---------------- */
+
+export interface TripView {
+  trip: Trip;
+  status: Participation | undefined;
+  confirmed: number; // includes Sophia when confirmed
+  spotsLeft: number;
+  full: boolean;
+  perPerson: number;
+  groupTotal: number;
+  waitlistPosition: number;
+}
+
+export function viewTrip(trip: Trip, status: Participation | undefined): TripView {
+  const confirmed = trip.memberIds.length + (status === 'confirmed' ? 1 : 0);
+  const spotsLeft = Math.max(0, trip.max - confirmed);
+  const pp = perPerson(trip);
+  return {
+    trip,
+    status,
+    confirmed,
+    spotsLeft,
+    full: spotsLeft === 0 && status !== 'confirmed',
+    perPerson: pp,
+    groupTotal: pp * confirmed,
+    waitlistPosition: trip.waitlistAhead + 1,
+  };
+}
+
+export function useTrip(id: string | undefined): TripView | undefined {
+  const { state } = useStore();
+  const trip = getTrip(id);
+  return trip ? viewTrip(trip, state.participation[trip.id]) : undefined;
+}
+
+export function useTrips(): TripView[] {
+  const { state } = useStore();
+  return TRIPS.map((t) => viewTrip(t, state.participation[t.id]));
+}
+
+/** All participation changes go through here so notifications stay in sync. */
+export function useTripActions() {
+  const { set, notify } = useStore();
+  const setStatus = (id: string, status: Participation | undefined) =>
+    set((s) => {
+      const next = { ...s.participation };
+      if (status) next[id] = status;
+      else delete next[id];
+      return { participation: next };
+    });
+  return {
+    join: (id: string) => {
+      setStatus(id, 'confirmed');
+      notify('joined', id);
+    },
+    leave: (id: string) => {
+      setStatus(id, 'declined');
+      notify('left', id);
+    },
+    save: (id: string) => setStatus(id, 'interested'),
+    unsave: (id: string) => setStatus(id, undefined),
+    joinWaitlist: (id: string) => {
+      setStatus(id, 'waitlisted');
+      notify('waitlisted', id);
+    },
+    leaveWaitlist: (id: string) => setStatus(id, 'interested'),
+  };
+}
+
+/* ---------------- Derived values ---------------- */
+
+export const CABIN_TOTAL = 450;
+
 export function useDerived() {
   const { state } = useStore();
   const { draft } = state;
   const groupTotal = draft.transport + draft.food + draft.activityCost;
   const travelers = Math.min(Math.max(state.travelers, draft.min), draft.max);
-  const perPerson = Math.round(groupTotal / travelers);
-  const confirmedCount = (state.quebecConfirmed ? 1 : 0) + (state.organizerState !== 'pending' ? 1 : 0);
+  const wizardPerPerson = Math.round(groupTotal / travelers);
+
+  const statuses = Object.values(state.participation);
+  const joinedCount = statuses.filter((s) => s === 'confirmed').length;
+  const interestedCount = statuses.filter((s) => s === 'interested' || s === 'waitlisted').length;
+  const organizerAttending = state.organizerState !== 'pending';
+
+  const cabinConfirmed = 4 + (state.julesOffered ? 1 : 0);
+
   return {
-    interestedTabLabel: `Interested · ${state.savedInterested ? 2 : 1}`,
-    saveLabel: state.savedInterested ? 'Saved as interested' : 'Save as interested',
-    confirmedTabLabel: `Confirmed · ${confirmedCount}`,
+    // My trips tab counts
+    confirmedTabCount: joinedCount + (organizerAttending ? 1 : 0),
+    interestedTabCount: interestedCount,
+    organizingTabCount: 2,
+    declinedTabCount: 1 + statuses.filter((s) => s === 'declined').length,
+    unreadCount: state.notifications.filter((n) => !n.read).length,
+
+    // Discover
     radiusLabel: `Within ${state.radiusKm} km of McGill`,
-    quebecVisible: state.radiusKm >= 255,
-    tremblantVisible: state.radiusKm >= 110,
-    perPersonDisplay: `CAD $${perPerson} / person`,
-    perPerson,
+
+    // Create-trip wizard
     groupTotal,
     travelers,
+    perPersonDisplay: `CAD $${wizardPerPerson} / person`,
     shareAt: (n: number) => Math.round(groupTotal / n),
+
+    // Laurentians cabin weekend (organizer)
+    cabinConfirmed,
+    cabinPerPerson: CABIN_TOTAL / cabinConfirmed,
     statusLabel:
       state.organizerState === 'confirmed'
         ? 'Confirmed · Trip is going ahead'
         : state.organizerState === 'closed'
           ? 'Closed · No new participants'
           : 'Pending · Awaiting your confirmation',
-    statusTone: (state.organizerState === 'confirmed' ? 'success' : state.organizerState === 'closed' ? 'neutral' : 'warn') as
-      | 'success'
-      | 'neutral'
-      | 'warn',
-    // Organizer filter visibility (show-laurentians / show-draft / show-published-ottawa)
+    statusTone: (state.organizerState === 'confirmed' ? 'success' : state.organizerState === 'closed' ? 'neutral' : 'warn') as 'success' | 'neutral' | 'warn',
     showLaurentians: state.filter === 'all' || state.filter === state.organizerState,
-    showDraft: state.filter === 'all' && !state.published,
-    showPublishedOttawa: state.filter === 'all' || state.filter === 'pending',
+    showOttawa: state.filter === 'all' || (state.published && state.filter === 'pending'),
   };
 }
 
-/** Paths for screens whose destination depends on prototype state (Figma CONDITIONAL actions). */
-export function useRoutes() {
-  const { state } = useStore();
-  return {
-    quebecDetails: state.quebecConfirmed ? '/trips/quebec-city/confirmed' : '/trips/quebec-city',
-    interested: '/my-trips/interested',
-    organizing: '/my-trips/organizing',
-  };
-}
+export const money = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`);

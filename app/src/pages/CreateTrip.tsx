@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { AppNav } from '../components/AppNav';
+import { useToast } from '../components/Toast';
 import { Button, PageHeading, TextLink } from '../components/ui';
 import { useDerived, useStore, type TripDraft } from '../state/store';
 import './CreateTrip.css';
@@ -15,11 +16,11 @@ const STEPS = [
 type Slug = (typeof STEPS)[number]['slug'];
 
 const HEADINGS: Record<Slug, { eyebrow: string; title: string; lead: string }> = {
-  destination: { eyebrow: '10a Create trip · Destination', title: 'Where are we heading?', lead: 'Start with a destination and dates. You can refine the details before publishing.' },
-  itinerary: { eyebrow: '10b Create trip · Itinerary', title: 'Make a plan worth sharing', lead: 'Give your companions a simple outline of the day.' },
-  costs: { eyebrow: '10c Create trip · Costs', title: 'A clear budget, no surprises', lead: 'Add the full group estimate. Your per-person share updates with group size.' },
-  participants: { eyebrow: '10d Create trip · Participants', title: 'Find your travel crew', lead: 'Set the group size and a deadline to confirm.' },
-  review: { eyebrow: '10e Create trip · Review', title: 'One last look before you go live', lead: 'Check the details your fellow students will see.' },
+  destination: { eyebrow: '', title: 'Where are we heading?', lead: 'Start with a destination and dates. You can refine the details before publishing.' },
+  itinerary: { eyebrow: '', title: 'Make a plan worth sharing', lead: 'Give your companions a simple outline of the day.' },
+  costs: { eyebrow: '', title: 'A clear budget, no surprises', lead: 'Add the full group estimate. Your per-person share updates with group size.' },
+  participants: { eyebrow: '', title: 'Find your travel crew', lead: 'Set the group size and a deadline to confirm.' },
+  review: { eyebrow: '', title: 'One last look before you go live', lead: 'Check the details your fellow students will see.' },
 };
 
 /* ---------- small field helpers bound to the draft ---------- */
@@ -58,13 +59,13 @@ function Shell({ step, children, aside }: { step: Slug; children: ReactNode; asi
   return (
     <div className="page">
       <AppNav active="Find trips" />
-      <PageHeading eyebrow={h.eyebrow} title={h.title} lead={h.lead} />
+      <PageHeading eyebrow={`My trips / Create a trip · Step ${idx + 1} of 5`} title={h.title} lead={h.lead} />
       <div className="stack gap-24">
         <ol className="wizard-progress" aria-label="Create trip steps">
           {STEPS.map((s, i) => (
             <li key={s.slug}>
               <Link to={`/create/${s.slug}`} className={`wizard-step${i === idx ? ' active' : ''}${i < idx ? ' done' : ''}`} aria-current={i === idx ? 'step' : undefined}>
-                {i + 1}&nbsp;&nbsp;{s.label}
+                {i < idx ? '✓' : i + 1}&nbsp;&nbsp;{s.label}
               </Link>
             </li>
           ))}
@@ -103,15 +104,25 @@ function SaveAndExit() {
   );
 }
 
-function StepActions({ back, next, nextLabel = 'Continue', onNext }: { back?: { to: string; label: string }; next?: string; nextLabel?: string; onNext?: () => void }) {
+function StepActions({ back, next, nextLabel = 'Continue', onNext, blocked }: { back?: { to: string; label: string }; next?: string; nextLabel?: string; onNext?: () => void; blocked?: string }) {
+  const navigate = useNavigate();
   return (
-    <div className="row gap-20">
-      {back && (
-        <TextLink to={back.to}>
-          <span style={{ fontSize: 16 }}>{back.label}</span>
-        </TextLink>
+    <div className="stack gap-8">
+      <div className="row gap-12 wrap">
+        {back && (
+          <Button variant="secondary" to={back.to}>
+            ← {back.label}
+          </Button>
+        )}
+        <Button disabled={!!blocked} aria-describedby={blocked ? 'step-blocked' : undefined} onClick={() => (onNext ? onNext() : next && navigate(next))}>
+          {nextLabel}
+        </Button>
+      </div>
+      {blocked && (
+        <p id="step-blocked" className="caption" style={{ color: 'var(--danger-text)' }}>
+          {blocked}
+        </p>
       )}
-      {onNext ? <Button onClick={onNext}>{nextLabel}</Button> : next ? <Button to={next}>{nextLabel}</Button> : null}
     </div>
   );
 }
@@ -130,7 +141,7 @@ function StepDestination() {
       </div>
       <TextField label="Experience type" value={draft.experience} onChange={(v) => update({ experience: v })} />
       <TextField label="Meeting point" value={draft.meetingPoint} onChange={(v) => update({ meetingPoint: v })} />
-      <StepActions next="/create/itinerary" />
+      <StepActions next="/create/itinerary" blocked={!draft.title.trim() || !draft.destination.trim() || !draft.departure.trim() ? 'Add a trip title, destination and departure date to continue.' : undefined} />
     </Shell>
   );
 }
@@ -238,7 +249,7 @@ function StepCosts() {
         Group total ÷ estimated participants. Change the group size to update your share.
       </p>
       <p className="body muted">Costs may change as the confirmed group changes. No payment is collected here.</p>
-      <StepActions back={{ to: '/create/itinerary', label: 'Back to Itinerary' }} next="/create/participants" />
+      <StepActions back={{ to: '/create/itinerary', label: 'Back to Itinerary' }} next="/create/participants" blocked={groupTotal <= 0 ? 'Enter at least one cost so everyone can see their share.' : undefined} />
     </Shell>
   );
 }
@@ -285,7 +296,7 @@ function StepParticipants() {
           Enable waitlist
         </label>
       </div>
-      <StepActions back={{ to: '/create/costs', label: 'Back to Costs' }} next="/create/review" />
+      <StepActions back={{ to: '/create/costs', label: 'Back to Costs' }} next="/create/review" blocked={!draft.deadline.trim() ? 'Set a confirmation deadline so you know who is coming before you book.' : undefined} />
     </Shell>
   );
 }
@@ -293,9 +304,10 @@ function StepParticipants() {
 /* ---------------- 10e Review ---------------- */
 function StepReview() {
   const { draft } = useDraft();
-  const { set } = useStore();
+  const { state, set, notify } = useStore();
   const { groupTotal, perPersonDisplay } = useDerived();
   const navigate = useNavigate();
+  const toast = useToast();
   const city = draft.destination.split(',').slice(0, 2).join(',').replace('Ontario', 'ON');
 
   return (
@@ -341,8 +353,10 @@ function StepReview() {
       <p className="small muted">By publishing, you agree to keep estimates up to date and notify confirmed travelers of any changes.</p>
       <StepActions
         back={{ to: '/create/participants', label: 'Back to Participants' }}
-        nextLabel="Publish trip"
+        nextLabel={state.published ? 'Save changes' : 'Publish trip'}
         onNext={() => {
+          if (state.published) toast('Changes saved · Interested students will see the update');
+          else notify('published');
           set({ published: true, filter: 'all' });
           navigate('/my-trips/organizing');
         }}

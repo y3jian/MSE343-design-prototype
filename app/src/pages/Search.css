@@ -1,25 +1,22 @@
-.search-value { padding: 12px; border-radius: 10px; font-size: 17px; }
-select.search-value { appearance: auto; cursor: pointer; }
 .filter-chip {
-  display: inline-flex; align-items: center; gap: 8px; padding: 5px 6px 5px 12px; border-radius: 20px;
-  background: var(--surface-subtle); border: 1px solid #cbd5e1; font-weight: 700; font-size: 16px; line-height: 24px;
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 20px;
+  background: var(--surface-subtle); border: 1px solid #cbd5e1; font-weight: 700; font-size: 15px; line-height: 24px;
 }
 .filter-chip button {
-  width: 28px; height: 28px; border-radius: 14px; border: 0; background: none; cursor: pointer;
-  font-weight: 700; font-size: 24px; line-height: 24px; color: #475569;
+  width: 26px; height: 26px; border-radius: 13px; border: 0; background: none; cursor: pointer;
+  font-weight: 700; font-size: 20px; line-height: 1; color: #475569;
 }
-.filter-chip button:hover { background: #e2e8f0; }
+.filter-chip button:hover { background: #e2e8f0; color: var(--ink); }
+.sort-select { width: auto; padding: 10px 12px; font-size: 16px; border-radius: 10px; cursor: pointer; }
 .match-tag { padding: 10px; font-size: 14px; }
+
 .radius-chip {
-  flex: 1 1 0; min-width: 0; padding: 10px; border-radius: var(--radius-md); border: 0; background: var(--surface-subtle);
-  color: var(--muted); font-family: var(--font-ui); font-weight: 700; font-size: 14px; line-height: 1.4; text-align: left; cursor: pointer;
+  flex: 1 1 0; min-width: 0; padding: 12px; border-radius: var(--radius-md); border: 1px solid transparent; background: var(--surface-subtle);
+  color: var(--muted); font-family: var(--font-ui); font-weight: 700; font-size: 15px; line-height: 1.4; cursor: pointer;
 }
-.radius-chip:hover { color: var(--ink); }
-.radius-chip.selected { background: var(--success-surface); color: var(--success-text); }
-.waitlist-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 25px; font-size: 18px; }
-.waitlist-steps span { display: inline-block; width: 28px; }
+.radius-chip:hover { color: var(--ink); border-color: var(--line); }
+.radius-chip.selected { background: var(--success-surface); color: var(--success-text); border-color: #b7dfca; }
+.radius-chip small { display: block; font-weight: 400; font-size: 13px; }
 .poll-option { position: relative; overflow: hidden; display: flex; gap: 20px; align-items: center; padding: 20px; border-radius: var(--radius-lg); background: var(--surface-subtle); line-height: 1.4; }
 .poll-option > * { position: relative; }
 .poll-bar { position: absolute !important; left: 0; top: 0; bottom: 0; background: #e2e8f0; }
-.search-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-@media (max-width: 1100px) { .search-grid { grid-template-columns: 1fr; } }

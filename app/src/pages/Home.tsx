@@ -1,157 +1,188 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppNav } from '../components/AppNav';
-import { AvatarGroup } from '../components/ui';
-import nyc from '../assets/dest-nyc.jpg';
-import vancouver from '../assets/dest-vancouver.png';
-import paris from '../assets/dest-paris.jpg';
-import banff from '../assets/dest-banff.jpg';
-import a1 from '../assets/avatar-1.png';
-import a2 from '../assets/avatar-2.png';
-import a3 from '../assets/avatar-3.png';
+import { StatusTag, TripCard, TripMedia } from '../components/TripCard';
+import { Button } from '../components/ui';
+import { ME, tripPhoto } from '../data/trips';
+import { useDerived, useStore, useTrips } from '../state/store';
 import './Home.css';
 
-const DISCOVER = [
-  { city: 'New York City, NY', dates: 'Nov 2 - Nov 13, 2026', img: nyc, people: [a1, a2] },
-  { city: 'Vancouver, BC', dates: 'May 5 - May 10, 2027', img: vancouver, people: [a1, a3] },
-  { city: 'Paris, France', dates: 'June 10 - June 25, 2027', img: paris, people: [a1, a2, a3] },
-];
+export const DURATIONS = ['Day trip', 'Weekend', '1 week+'] as const;
+export const EXPERIENCES = ['Culture', 'Outdoors', 'Food', 'Adventure', 'Nature'] as const;
 
-const DURATIONS = ['1 day', 'Weekend', '1 week+'];
-const EXPERIENCES = ['Culture', 'Outdoors', 'Food', 'Adventure'];
+/** Shared search form (Home + Search results) so the user's choices persist between screens (M2 #2, M3 §2.4). */
+export interface SearchCriteria {
+  q: string;
+  date: string;
+  budget: number;
+  duration: string;
+  exp: string;
+}
 
-/** Destinations that have published trips in the prototype. Anything else shows the empty state (05a). */
-const KNOWN = ['', 'quebec', 'québec', 'quebec city', 'laurentians', 'mont-saint-hilaire', 'montreal', 'ottawa', 'tremblant'];
+export function criteriaToQuery(c: SearchCriteria) {
+  const p = new URLSearchParams();
+  if (c.q.trim()) p.set('q', c.q.trim());
+  if (c.date) p.set('date', c.date);
+  p.set('budget', String(c.budget));
+  if (c.duration) p.set('duration', c.duration);
+  if (c.exp) p.set('exp', c.exp);
+  return p.toString();
+}
+
+export function SearchForm({ initial, compact }: { initial: SearchCriteria; compact?: boolean }) {
+  const navigate = useNavigate();
+  const [c, setC] = useState(initial);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    navigate(`/search?${criteriaToQuery(c)}`);
+  };
+  return (
+    <form className={`search-form${compact ? ' compact' : ''}`} onSubmit={submit} role="search">
+      <label className="sf-field sf-dest">
+        <span>Destination</span>
+        <input className="input" placeholder="Anywhere near Montreal" value={c.q} onChange={(e) => setC({ ...c, q: e.target.value })} />
+      </label>
+      <label className="sf-field">
+        <span>Date</span>
+        <input className="input" type="date" value={c.date} min="2026-11-01" onChange={(e) => setC({ ...c, date: e.target.value })} />
+      </label>
+      <label className="sf-field sf-budget">
+        <span>Max budget · CAD</span>
+        <span className="money-input">
+          <span aria-hidden="true">$</span>
+          <input
+            className="input"
+            inputMode="numeric"
+            value={c.budget}
+            onChange={(e) => setC({ ...c, budget: Math.min(2000, Number(e.target.value.replace(/\D/g, '')) || 0) })}
+            aria-describedby="budget-hint"
+          />
+        </span>
+      </label>
+      <label className="sf-field">
+        <span>Duration</span>
+        <select className="input" value={c.duration} onChange={(e) => setC({ ...c, duration: e.target.value })}>
+          <option value="">Any length</option>
+          {DURATIONS.map((d) => (
+            <option key={d}>{d}</option>
+          ))}
+        </select>
+      </label>
+      <label className="sf-field">
+        <span>Experience</span>
+        <select className="input" value={c.exp} onChange={(e) => setC({ ...c, exp: e.target.value })}>
+          <option value="">Any experience</option>
+          {EXPERIENCES.map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" className="btn btn-primary sf-submit">
+        Find trips
+      </button>
+      {!compact && (
+        <p id="budget-hint" className="caption sf-hint">
+          Budget prefilled from your profile (${ME.budgetMax}). Per-person estimates include transport, food and activities.
+        </p>
+      )}
+    </form>
+  );
+}
 
 export function Home() {
-  const navigate = useNavigate();
-  const [dest, setDest] = useState('');
-  const [budget, setBudget] = useState(1000);
-  const [date, setDate] = useState('');
-  const [duration, setDuration] = useState<string | null>(null);
-  const [experience, setExperience] = useState<string | null>(null);
-
-  const search = (e: FormEvent) => {
-    e.preventDefault();
-    const q = dest.trim().toLowerCase();
-    const match = KNOWN.some((k) => k && (q.includes(k) || k.includes(q))) || q === '';
-    navigate(match ? `/search${q ? `?q=${encodeURIComponent(dest.trim())}` : ''}` : `/search/empty?q=${encodeURIComponent(dest.trim())}`);
-  };
+  const trips = useTrips();
+  const { state } = useStore();
+  const { statusLabel, statusTone } = useDerived();
+  const joined = trips.filter((t) => t.status === 'confirmed');
+  const popular = [...trips].sort((a, b) => Number(b.trip.tags.includes('Popular')) - Number(a.trip.tags.includes('Popular'))).slice(0, 3);
 
   return (
     <div className="page">
       <AppNav active="Find trips" />
-      <h1 className="h-display">Good morning, Sophia</h1>
+      <header className="stack gap-8">
+        <h1 className="h-display">Good morning, Sophia</h1>
+        <p className="lead">Find students heading the same way, or start a trip of your own.</p>
+      </header>
 
-      <section className="stack gap-16">
-        <h2 className="h3">Where to?</h2>
-        <form className="home-search" onSubmit={search}>
-          <input className="home-search-dest" placeholder="Enter a destination" value={dest} onChange={(e) => setDest(e.target.value)} aria-label="Destination" />
-          <label className="home-search-select">
-            <span className="sr-only">Dates</span>
-            <input
-              type={date ? 'date' : 'text'}
-              className="home-date"
-              aria-label="Dates"
-              placeholder="Dates"
-              value={date}
-              onFocus={(e) => (e.currentTarget.type = 'date')}
-              onBlur={(e) => !e.currentTarget.value && (e.currentTarget.type = 'text')}
-              onChange={(e) => setDate(e.target.value)}
-            />
-          </label>
-          <label className="home-slider">
-            <span className="row between">
-              <span>Budget (CAD)</span>
-              <span className="home-slider-out">$0-{budget}</span>
-            </span>
-            <input type="range" min={100} max={1000} step={50} value={budget} onChange={(e) => setBudget(Number(e.target.value))} />
-          </label>
-          <label className="home-search-select">
-            <span className="sr-only">Experience</span>
-            <select value={experience ?? ''} onChange={(e) => setExperience(e.target.value || null)}>
-              <option value="">Experience</option>
-              {EXPERIENCES.map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" className="btn btn-primary">
-            Find Trips
-          </button>
-        </form>
-
-        <div className="row gap-10 items-stretch responsive-row">
-          <div className="tile grow">
-            <p className="bold muted" style={{ fontSize: 14 }}>
-              Trip duration
-            </p>
-            <div className="row gap-8 wrap">
-              {DURATIONS.map((d) => (
-                <button key={d} type="button" className={`chip outline${duration === d ? ' selected' : ''}`} onClick={() => setDuration(duration === d ? null : d)}>
-                  {d}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="tile grow">
-            <p className="bold muted" style={{ fontSize: 14 }}>
-              Experience type
-            </p>
-            <div className="row gap-8 wrap">
-              {EXPERIENCES.map((x) => (
-                <button key={x} type="button" className={`chip outline${experience === x ? ' selected' : ''}`} onClick={() => setExperience(experience === x ? null : x)}>
-                  {x}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-        <Link to="/create/destination" className="link" style={{ fontSize: 17 }}>
-          Have somewhere in mind? Create a trip
-        </Link>
+      <section className="stack gap-16" aria-labelledby="where-to">
+        <h2 id="where-to" className="h3">
+          Where to?
+        </h2>
+        <SearchForm initial={{ q: '', date: '', budget: ME.budgetMax, duration: '', exp: '' }} />
       </section>
 
-      <section className="stack gap-16">
-        <Link to="/discover" className="link h3" style={{ fontSize: 24 }}>
-          Discover
-        </Link>
-        <div className="home-discover">
-          {DISCOVER.map((d) => (
-            <Link key={d.city} to="/discover" className="photo-card home-discover-card">
-              <img className="bg" src={d.img} alt="" />
-              <div className="content stack gap-4">
-                <p className="bold" style={{ fontSize: 32 }}>
-                  {d.city}
-                </p>
-                <p className="bold" style={{ fontSize: 20 }}>
-                  {d.dates}
-                </p>
-              </div>
-              <div className="content home-discover-people">
-                <AvatarGroup srcs={d.people} overflow={1} />
-              </div>
+      <section className="stack gap-16" aria-labelledby="upcoming">
+        <div className="row between gap-16">
+          <h2 id="upcoming" className="h3">
+            Your upcoming trips
+          </h2>
+          <Link to="/my-trips" className="link">
+            All my trips →
+          </Link>
+        </div>
+        <div className="upcoming-list">
+          {joined.map((v) => (
+            <Link key={v.trip.id} to={`/trips/${v.trip.id}`} className="upcoming-row">
+              <TripMedia image={v.trip.image} tone={v.trip.tone} label="" className="upcoming-thumb" />
+              <span className="upcoming-date">
+                <span>{v.trip.shortDate.split(' ')[0]}</span>
+                <strong>{v.trip.shortDate.split(' ')[1]}</strong>
+              </span>
+              <span className="stack gap-4 grow">
+                <span className="bold" style={{ fontSize: 18 }}>
+                  {v.trip.title}
+                </span>
+                <span className="muted" style={{ fontSize: 14 }}>
+                  {v.confirmed} / {v.trip.max} confirmed · CAD ${v.perPerson} / person
+                </span>
+              </span>
+              <StatusTag status="confirmed" />
             </Link>
+          ))}
+          <Link to="/organizer/laurentians" className="upcoming-row">
+            <TripMedia image={tripPhoto('laurentians-cabin')} tone="linear-gradient(135deg, #2f4a3a, #6a8f5e)" label="" className="upcoming-thumb" />
+            <span className="upcoming-date">
+              <span>Dec</span>
+              <strong>5</strong>
+            </span>
+            <span className="stack gap-4 grow">
+              <span className="bold" style={{ fontSize: 18 }}>
+                Laurentians cabin weekend
+              </span>
+              <span className="muted" style={{ fontSize: 14 }}>
+                You’re the organizer · {state.organizerState === 'pending' ? 'Ready for you to confirm' : 'Group confirmed'}
+              </span>
+            </span>
+            <span className={`tag tag-${statusTone === 'neutral' ? 'neutral' : statusTone}`}>{statusLabel.split(' · ')[0]}</span>
+          </Link>
+          {joined.length === 0 && <p className="caption upcoming-empty">You haven’t joined a trip yet. Trips you confirm will appear here.</p>}
+        </div>
+      </section>
+
+      <section className="stack gap-16" aria-labelledby="popular">
+        <div className="row between gap-16">
+          <h2 id="popular" className="h3">
+            Popular with McGill students
+          </h2>
+          <Link to="/discover" className="link">
+            Explore by distance →
+          </Link>
+        </div>
+        <div className="trip-grid">
+          {popular.map((v) => (
+            <TripCard key={v.trip.id} view={v} showDistance />
           ))}
         </div>
       </section>
 
-      <section className="stack gap-16">
-        <h2 className="h3">Your upcoming trips</h2>
-        <Link to="/my-trips" className="photo-card home-upcoming">
-          <img className="bg" src={banff} alt="" style={{ objectPosition: '50% 30%' }} />
-          <div className="content stack gap-8">
-            <p className="bold" style={{ fontSize: 64 }}>
-              Banff, AB
-            </p>
-            <p className="bold" style={{ fontSize: 32 }}>
-              Dec 20, 2026 - Jan 1, 2027
-            </p>
-          </div>
-          <svg className="content home-upcoming-arrow" width="48" height="48" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8.6 16.6 13.2 12 8.6 7.4 10 6l6 6-6 6z" fill="currentColor" />
-          </svg>
-        </Link>
+      <section className="create-cta">
+        <div className="stack gap-8 grow">
+          <h2 className="h3">Have somewhere in mind?</h2>
+          <p className="lead">Organize your own trip. Enter the group total and TravelBuddy works out everyone’s share.</p>
+        </div>
+        <Button variant="secondary" to="/create/destination">
+          Create a trip
+        </Button>
       </section>
     </div>
   );

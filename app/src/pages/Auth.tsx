@@ -79,7 +79,7 @@ export function SignUp() {
   return (
     <div className="page">
       <Brand />
-      <PageHeading eyebrow="02 Sign up" title="Join your campus community" lead="A university email is your ticket to trusted travel companions." />
+      <PageHeading eyebrow="Sign up · Step 1 of 3 · Create account" title="Join your campus community" lead="A university email is your ticket to trusted travel companions." />
       <div className="row items-start gap-20 responsive-row">
         <form
           className="card"
@@ -138,7 +138,7 @@ export function CodeSent() {
   return (
     <div className="page">
       <Brand />
-      <PageHeading eyebrow="02a Code sent" title="Check your university inbox" lead={`We sent a verification code to ${EMAIL}.`} />
+      <PageHeading eyebrow="Sign up · Step 2 of 3 · Verify email" title="Check your university inbox" lead={`We sent a verification code to ${EMAIL}.`} />
       <section className="card">
         <Status>Code sent successfully</Status>
         <p className="bold" style={{ fontSize: 32, lineHeight: 1.4 }}>
@@ -174,7 +174,7 @@ export function VerifyCode() {
   return (
     <div className="page">
       <Brand />
-      <PageHeading eyebrow="02b Enter verification code" title="Verify your university email" lead="Enter the six-digit code from your university inbox." />
+      <PageHeading eyebrow="Sign up · Step 2 of 3 · Verify email" title="Verify your university email" lead="Enter the six-digit code from your university inbox." />
       <form
         className="card"
         onSubmit={(e) => {
@@ -221,7 +221,7 @@ export function EmailVerified() {
   return (
     <div className="page">
       <Brand />
-      <PageHeading eyebrow="02c Email verified" title="You’re verified, Sophia" lead="Your McGill University email is confirmed. Let’s make this trip yours." />
+      <PageHeading eyebrow="Sign up · Step 3 of 3 · Done" title="You’re verified, Sophia" lead="Your McGill University email is confirmed. Let’s make this trip yours." />
       <section className="card">
         <Status>Verified university student</Status>
         <p className="bold" style={{ fontSize: 36, lineHeight: 1.4 }}>
@@ -267,7 +267,7 @@ export function ProfileSetup() {
   return (
     <div className="page">
       <AppNav active="Find trips" />
-      <PageHeading eyebrow="03 Profile setup" title="Tell us a little about you" lead="Find students with the same schedule, budget and sense of adventure." />
+      <PageHeading eyebrow="Your profile" title="Tell us a little about you" lead="Find students with the same schedule, budget and sense of adventure." />
       <div className="row items-start gap-20 responsive-row">
         <form
           className="card"
@@ -280,7 +280,10 @@ export function ProfileSetup() {
           <h2 className="h2">Your university life</h2>
           <div className="row gap-20 items-start">
             {Field({ label: 'Full name', k: 'name' })}
-            {Field({ label: 'University · Verified', k: 'university' })}
+            <label className="field grow">
+              <span className="label">University · Verified 🔒</span>
+              <input className="input" value={p.university} readOnly aria-readonly="true" style={{ background: 'var(--surface-subtle)', color: 'var(--muted)' }} />
+            </label>
           </div>
           <div className="row gap-20 items-start">
             {Field({ label: 'Program / degree', k: 'program' })}

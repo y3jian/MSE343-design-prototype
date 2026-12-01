@@ -8,9 +8,6 @@
 .wizard-step.done { color: var(--success-text); }
 .wizard-step.active { background: var(--ink); color: #fff; }
 
-.money-input { position: relative; display: block; }
-.money-input > span { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 18px; color: var(--ink); }
-.money-input .input { padding-left: 30px; }
 
 .itin-row { display: flex; gap: 20px; align-items: flex-start; }
 .itin-row input { font-family: var(--font-ui); color: var(--ink); border: 1px solid transparent; border-radius: 8px; padding: 2px 6px; margin-left: -6px; background: transparent; outline: none; width: 100%; }

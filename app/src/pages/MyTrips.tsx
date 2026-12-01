@@ -1,242 +1,266 @@
 import type { ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { AppNav } from '../components/AppNav';
+import { useToast } from '../components/Toast';
+import { StatusTag, TripMedia } from '../components/TripCard';
 import { Button, PageHeading, TextLink } from '../components/ui';
-import { useDerived, useRoutes, useStore, type OrganizerFilter } from '../state/store';
+import { PEOPLE, tripPhoto } from '../data/trips';
+import { money, useDerived, useStore, useTripActions, useTrips, type OrganizerFilter, type TripView } from '../state/store';
 import './MyTrips.css';
 
 type Tab = 'confirmed' | 'interested' | 'organizing' | 'declined';
 
+const TAB_INFO: Record<Tab, { title: string; lead: string }> = {
+  confirmed: { title: 'My trips', lead: 'Trips you’re going on — as a participant or as the organizer.' },
+  interested: { title: 'My trips', lead: 'Trips you saved or are waitlisted for. Saving never holds a place — only confirming does.' },
+  organizing: { title: 'Trips you organize', lead: 'Every trip you lead stays here: pending, confirmed, closed or still a draft.' },
+  declined: { title: 'My trips', lead: 'Invitations you declined and trips you left. You’re not in their capacity or cost split.' },
+};
+
 /* Figma "My trips tabs": four equal tiles, active = ink */
 function MyTripsTabs({ active }: { active: Tab }) {
-  const { confirmedTabLabel, interestedTabLabel } = useDerived();
-  const tabs: { id: Tab; label: string; to: string }[] = [
-    { id: 'confirmed', label: confirmedTabLabel, to: '/my-trips' },
-    { id: 'interested', label: interestedTabLabel, to: '/my-trips/interested' },
-    { id: 'organizing', label: 'Organizing · 2', to: '/my-trips/organizing' },
-    { id: 'declined', label: 'Declined · 1', to: '/my-trips/declined' },
+  const d = useDerived();
+  const tabs: { id: Tab; label: string; n: number; to: string }[] = [
+    { id: 'confirmed', label: 'Confirmed', n: d.confirmedTabCount, to: '/my-trips' },
+    { id: 'interested', label: 'Interested', n: d.interestedTabCount, to: '/my-trips/interested' },
+    { id: 'organizing', label: 'Organizing', n: d.organizingTabCount, to: '/my-trips/organizing' },
+    { id: 'declined', label: 'Declined', n: d.declinedTabCount, to: '/my-trips/declined' },
   ];
   return (
     <nav className="mt-tabs" aria-label="My trips">
       {tabs.map((t) => (
         <Link key={t.id} to={t.to} className={`mt-tab${active === t.id ? ' active' : ''}`} aria-current={active === t.id ? 'page' : undefined}>
-          {t.label}
+          {t.label} <span className="mt-count">{t.n}</span>
         </Link>
       ))}
     </nav>
   );
 }
 
-function TripCard({ children, gap = 18 }: { children: ReactNode; gap?: number }) {
+function Shell({ tab, children }: { tab: Tab; children: ReactNode }) {
+  const info = TAB_INFO[tab];
   return (
-    <section className="card" style={{ padding: 28, gap }}>
-      {children}
+    <div className="page">
+      <AppNav active="My trips" />
+      <PageHeading eyebrow={`My trips / ${tab[0].toUpperCase() + tab.slice(1)}`} title={info.title} lead={info.lead} />
+      <div className="stack gap-24">
+        <MyTripsTabs active={tab} />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function TripCardShell({ children, gap = 16, media }: { children: ReactNode; gap?: number; media?: { image?: string; tone: string; label: string } }) {
+  if (!media)
+    return (
+      <section className="card" style={{ padding: 28, gap }}>
+        {children}
+      </section>
+    );
+  return (
+    <section className="card mt-media-card">
+      <TripMedia image={media.image} tone={media.tone} label={media.label} className="mt-media" />
+      <div className="stack" style={{ padding: 28, gap, flex: 1, minWidth: 0 }}>
+        {children}
+      </div>
     </section>
   );
 }
 
-function Pill({ tone = 'neutral', children, grow }: { tone?: 'neutral' | 'warn' | 'success' | 'ink'; children: ReactNode; grow?: boolean }) {
+function Pill({ tone = 'neutral', children, grow }: { tone?: 'neutral' | 'warn' | 'success' | 'info'; children: ReactNode; grow?: boolean }) {
   return <p className={`mt-pill ${tone}${grow ? ' grow' : ''}`}>{children}</p>;
 }
 
-/* ---------- Laurentians organizer card (shared by Confirmed + Organizing tabs) ---------- */
-function LaurentiansOrganizerCard() {
+function Empty({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
+  return (
+    <TripCardShell>
+      <p className="bold" style={{ fontSize: 24, lineHeight: 1.4 }}>
+        {title}
+      </p>
+      <p className="lead">{body}</p>
+      {children && <div className="row gap-12 wrap">{children}</div>}
+    </TripCardShell>
+  );
+}
+
+/** Participant trip card used by the Confirmed / Interested / Declined tabs. */
+function ParticipantCard({ view, actions }: { view: TripView; actions: ReactNode }) {
+  const { trip, status, confirmed, perPerson, full } = view;
+  return (
+    <TripCardShell media={{ image: trip.image, tone: trip.tone, label: trip.destination.split(',')[0] }}>
+      <div className="row between gap-12 wrap">
+        <StatusTag status={status} full={full} />
+        <span className="muted bold" style={{ fontSize: 14 }}>
+          Organized by {PEOPLE[trip.organizerId].name}
+        </span>
+      </div>
+      <Link to={`/trips/${trip.id}`} className="mt-title">
+        {trip.title}
+      </Link>
+      <p className="lead">
+        {trip.dateLabel} · {trip.schedule}
+      </p>
+      <p className="bold" style={{ fontSize: 20, lineHeight: 1.4 }}>
+        CAD ${perPerson} / person · {confirmed} / {trip.max} confirmed
+        {status === 'waitlisted' && ` · You’re #${view.waitlistPosition} on the waitlist`}
+      </p>
+      <div className="row gap-12 wrap items-center">{actions}</div>
+    </TripCardShell>
+  );
+}
+
+/* ---------- Laurentians cabin weekend organizer card ---------- */
+function CabinOrganizerCard() {
   const { state } = useStore();
-  const { statusLabel, statusTone } = useDerived();
+  const { statusLabel, statusTone, cabinConfirmed, cabinPerPerson } = useDerived();
   const s = state.organizerState;
   return (
-    <TripCard>
-      <div className="row items-start gap-16 responsive-row">
-        <Pill grow>You’re the organizer</Pill>
-        <Pill grow tone={statusTone}>
-          {statusLabel}
-        </Pill>
+    <TripCardShell gap={18} media={{ image: tripPhoto('laurentians-cabin'), tone: 'linear-gradient(135deg, #2f4a3a, #6a8f5e)', label: 'Laurentians' }}>
+      <div className="row items-start gap-16 wrap">
+        <Pill>You’re the organizer</Pill>
+        <Pill tone={statusTone}>{statusLabel}</Pill>
       </div>
-      <p className="bold" style={{ fontSize: 30, lineHeight: 1.4 }}>
+      <Link to="/organizer/laurentians" className="mt-title">
         Laurentians cabin weekend
+      </Link>
+      <p className="lead">
+        December 5–6, 2026 · {cabinConfirmed} / 5 participants confirmed · Minimum 3
       </p>
-      <p className="muted" style={{ fontSize: 19, lineHeight: 1.4 }}>
-        December 5–6, 2026 · 4 / 5 participants confirmed · Minimum 3
-      </p>
-      <p className="bold" style={{ fontSize: 24, lineHeight: 1.4 }}>
-        CAD $112.50 / person · CAD $450 total
+      <p className="bold" style={{ fontSize: 22, lineHeight: 1.4 }}>
+        CAD {money(cabinPerPerson)} / person · CAD $450 total
       </p>
       {s === 'pending' && (
         <div className="mt-callout success">
-          <p className="bold" style={{ fontSize: 19, color: 'var(--success-text)' }}>
-            Ready to confirm · Minimum group size reached
+          <p className="bold" style={{ fontSize: 18, color: 'var(--success-text)' }}>
+            ✓ Ready to confirm · Minimum group size reached
           </p>
-          <p style={{ fontSize: 17 }}>4 people confirmed their place. The trip is still Pending until you select Confirm trip.</p>
+          <p style={{ fontSize: 16 }}>{cabinConfirmed} people confirmed their place. The trip stays Pending until you confirm it.</p>
         </div>
       )}
       {s === 'confirmed' && (
         <div className="mt-callout success">
-          <p style={{ fontSize: 17 }}>You confirmed this trip. It now also appears in Confirmed with your organizer role.</p>
+          <p style={{ fontSize: 16 }}>You confirmed this trip. It also appears under Confirmed with your organizer role.</p>
         </div>
       )}
       {s === 'closed' && (
         <div className="mt-callout neutral">
-          <p style={{ fontSize: 17 }}>Closed to new joins · Your current participants, trip chat and agreed plan remain active.</p>
+          <p style={{ fontSize: 16 }}>Closed to new joins · Your participants, trip chat and agreed plan remain active.</p>
         </div>
       )}
-      <div className="row gap-16 wrap">
+      <div className="row gap-12 wrap">
         {s === 'pending' && <Button to="/organizer/laurentians/confirm">Confirm trip</Button>}
-        {s === 'confirmed' && <Button to="/organizer/laurentians/close">Close trip</Button>}
-        <Button to="/organizer/laurentians">Manage trip</Button>
-        <Button to="/messages/laurentians">Open trip chat</Button>
+        <Button variant={s === 'pending' ? 'secondary' : 'primary'} to="/organizer/laurentians">
+          Manage trip
+        </Button>
+        <Button variant="secondary" to="/messages/laurentians-cabin">
+          Open trip chat
+        </Button>
       </div>
-    </TripCard>
+    </TripCardShell>
   );
 }
 
-/* ---------------- 09a My trips · Confirmed (4002:618) ---------------- */
+/* ---------------- 09a Confirmed ---------------- */
 export function MyTripsConfirmed() {
-  const { state, set } = useStore();
-  const navigate = useNavigate();
-  const routes = useRoutes();
-
+  const { state } = useStore();
+  const joined = useTrips().filter((v) => v.status === 'confirmed');
   return (
-    <div className="page">
-      <AppNav active="My trips" />
-      <h1 className="h1">My trips</h1>
-      <div className="stack gap-24">
-        <MyTripsTabs active="confirmed" />
+    <Shell tab="confirmed">
+      <h2 className="h3">Trips you joined</h2>
+      {joined.length ? (
+        joined.map((v) => (
+          <ParticipantCard
+            key={v.trip.id}
+            view={v}
+            actions={
+              <>
+                <Button to={`/messages/${v.trip.id}`}>Open trip chat</Button>
+                <Button variant="secondary" to={`/trips/${v.trip.id}`}>
+                  View details
+                </Button>
+              </>
+            }
+          />
+        ))
+      ) : (
+        <Empty title="No joined trips yet" body="When you confirm a place on a trip it appears here, with its chat and plan. Saved trips live under Interested.">
+          <Button to="/home">Find trips</Button>
+          <Button variant="secondary" to="/discover">
+            Browse Discover
+          </Button>
+        </Empty>
+      )}
 
-        <h2 className="h3" style={{ lineHeight: 1.4 }}>
-          Trips you joined
-        </h2>
-        {state.quebecConfirmed ? (
-          <TripCard>
-            <div>
-              <Pill tone="success">Confirmed · Participant</Pill>
-            </div>
-            <p className="bold" style={{ fontSize: 30, lineHeight: 1.4 }}>
-              A day in Old Quebec
-            </p>
-            <p className="muted" style={{ fontSize: 19, lineHeight: 1.4 }}>
-              Nov 14 · 8 a.m.–9 p.m. · McGill
-            </p>
-            <p className="bold" style={{ fontSize: 24, lineHeight: 1.4 }}>
-              CAD $90 / person · 4 / 5 confirmed
-            </p>
-            <p className="muted" style={{ fontSize: 17 }}>
-              Organized by Amélie Roy · 1 place left
-            </p>
-            <div className="row gap-16 wrap">
-              <Button to="/messages">Open trip chat</Button>
-              <Button to={routes.quebecDetails}>View details</Button>
-            </div>
-            <TextLink to="/reviews">Reviews · Coming soon</TextLink>
-          </TripCard>
-        ) : (
-          <TripCard gap={16}>
-            <p className="bold" style={{ fontSize: 24, lineHeight: 1.45 }}>
-              No joined trips yet
-            </p>
-            <p style={{ fontSize: 16, lineHeight: 1.45 }}>Your confirmed trips will appear here.</p>
-            <Button className="btn-plan" to="/trips/quebec-city">
-              Review Quebec City trip
-            </Button>
-          </TripCard>
-        )}
-
-        <h2 className="h3" style={{ lineHeight: 1.4 }}>
-          Trips you organize
-        </h2>
-        {state.organizerState === 'pending' ? (
-          <TripCard>
-            <p className="bold" style={{ fontSize: 23, lineHeight: 1.4 }}>
-              No confirmed trips yet
-            </p>
-            <p className="lead">Manage drafts and pending trips in Organizing.</p>
-            <div>
-              <Button
-                onClick={() => {
-                  set({ filter: 'all' });
-                  navigate('/my-trips/organizing');
-                }}
-              >
-                Organizing
-              </Button>
-            </div>
-          </TripCard>
-        ) : (
-          <LaurentiansOrganizerCard />
-        )}
-      </div>
-    </div>
+      <h2 className="h3">Trips you organize</h2>
+      {state.organizerState === 'pending' ? (
+        <Empty title="No confirmed trips you organize yet" body="Laurentians cabin weekend is ready for you to confirm. Drafts and pending trips live in Organizing.">
+          <Button variant="secondary" to="/my-trips/organizing">
+            Go to Organizing
+          </Button>
+        </Empty>
+      ) : (
+        <CabinOrganizerCard />
+      )}
+    </Shell>
   );
 }
 
-/* ---------------- 09b Interested (4002:642) / 09e Waitlisted (4002:1838) ---------------- */
+/* ---------------- 09b Interested / 09e Waitlisted ---------------- */
 export function MyTripsInterested() {
-  const { state, set } = useStore();
-  const navigate = useNavigate();
-  const waitlisted = state.waitlistJoined;
-
+  const actions = useTripActions();
+  const toast = useToast();
+  const saved = useTrips().filter((v) => v.status === 'interested' || v.status === 'waitlisted');
   return (
-    <div className="page">
-      <AppNav active="My trips" />
-      <h1 className="h1">My trips</h1>
-      <div className="stack gap-24">
-        <MyTripsTabs active="interested" />
-
-        {state.savedInterested && (
-          <TripCard>
-            <div>
-              <Pill tone="warn">Saved · No place reserved</Pill>
-            </div>
-            <p className="bold" style={{ fontSize: 28, lineHeight: 1.4 }}>
-              A day in Old Quebec
-            </p>
-            <p className="lead">Nov 14 · 8 a.m.–9 p.m. · McGill</p>
-            <p className="bold" style={{ fontSize: 20, lineHeight: 1.4 }}>
-              CAD $90 / person · 3 of 5 confirmed
-            </p>
-            <p style={{ fontSize: 16 }}>Saving is not joining. Review the plan and confirm when you’re ready.</p>
-            <div className="row gap-16 wrap">
-              <Button to="/trips/quebec-city">Review trip &amp; join</Button>
-              <Button variant="neutral" onClick={() => set({ savedInterested: false })}>
-                Remove from interested
-              </Button>
-            </div>
-          </TripCard>
-        )}
-
-        <TripCard>
-          <Pill tone="warn">{waitlisted ? 'Waitlisted · You’re #2' : 'Interested · No place held'}</Pill>
-          <p className="bold" style={{ fontSize: 28, lineHeight: 1.4 }}>
-            Mont-Tremblant escape
-          </p>
-          <p className="lead">November 28 · CAD $110 / person</p>
-          <p className="bold" style={{ fontSize: 20, lineHeight: 1.4 }}>
-            {waitlisted ? 'Full · 6 of 6 confirmed' : 'Full · 6 / 6 confirmed · 1 student waiting'}
-          </p>
-          <p style={{ fontSize: 16 }}>{waitlisted ? 'Not confirmed. No cost share until you accept a place.' : 'Join the waitlist to hear when a place opens.'}</p>
-          <div>
-            {waitlisted ? (
-              <Button to="/trips/full/waitlist">View waitlist</Button>
-            ) : (
-              <Button
-                onClick={() => {
-                  set({ waitlistJoined: true });
-                  navigate('/trips/full/waitlist');
-                }}
-              >
-                Join waitlist
-              </Button>
-            )}
-          </div>
-          <TextLink to="/trips/full">View full trip</TextLink>
-        </TripCard>
-      </div>
-    </div>
+    <Shell tab="interested">
+      {saved.length ? (
+        saved.map((v) => (
+          <ParticipantCard
+            key={v.trip.id}
+            view={v}
+            actions={
+              v.status === 'waitlisted' ? (
+                <>
+                  <Button variant="secondary" to={`/trips/${v.trip.id}`}>
+                    View trip
+                  </Button>
+                  <TextLink
+                    onClick={() => {
+                      actions.leaveWaitlist(v.trip.id);
+                      toast('You left the waitlist');
+                    }}
+                  >
+                    Leave waitlist
+                  </TextLink>
+                </>
+              ) : (
+                <>
+                  <Button to={`/trips/${v.trip.id}`}>{v.full ? 'View & join waitlist' : 'Review & join'}</Button>
+                  <TextLink
+                    onClick={() => {
+                      actions.unsave(v.trip.id);
+                      toast(`Removed ${v.trip.title} from Interested`);
+                    }}
+                  >
+                    Remove from Interested
+                  </TextLink>
+                </>
+              )
+            }
+          />
+        ))
+      ) : (
+        <Empty title="Nothing saved yet" body="Use “Save as interested” on any trip to keep it here without holding a place.">
+          <Button to="/home">Find trips</Button>
+        </Empty>
+      )}
+    </Shell>
   );
 }
 
-/* ---------------- 09c Organizing (4002:666) / 10f Trip published (4002:1784) ---------------- */
+/* ---------------- 09c Organizing / 10f Published ---------------- */
 const FILTERS: { id: OrganizerFilter; label: string }[] = [
-  { id: 'all', label: 'All organized · 2' },
+  { id: 'all', label: 'All' },
   { id: 'pending', label: 'Pending' },
   { id: 'confirmed', label: 'Confirmed' },
   { id: 'closed', label: 'Closed' },
@@ -244,133 +268,139 @@ const FILTERS: { id: OrganizerFilter; label: string }[] = [
 
 export function MyTripsOrganizing() {
   const { state, set } = useStore();
-  const { perPersonDisplay, showLaurentians, showDraft, showPublishedOttawa } = useDerived();
+  const { perPersonDisplay, showLaurentians, showOttawa } = useDerived();
+  const toast = useToast();
   const published = state.published;
-  const showOttawa = published ? showPublishedOttawa : showDraft;
   const empty = !showLaurentians && !showOttawa;
+  const draft = state.draft;
 
   return (
-    <div className="page">
-      <AppNav active="My trips" />
-      <PageHeading
-        eyebrow="09c My trips · Organizing"
-        title={published ? 'Your Ottawa trip is published!' : 'Trips you organize'}
-        lead="Every trip you lead stays here: pending, confirmed, closed or still a draft."
-      />
-      <div className="stack gap-24">
-        <MyTripsTabs active="organizing" />
-        <p className="mt-context">Your role: organizer. Participant confirmations do not automatically confirm the trip.</p>
-        <div className="row gap-16 between">
-          <h2 className="bold" style={{ fontSize: 26, lineHeight: 1.4 }}>
-            Your organizer dashboard
-          </h2>
-          <Button to="/create/destination">Create a trip</Button>
+    <Shell tab="organizing">
+      {published && (
+        <div className="banner success" role="status">
+          <p className="bold grow">✓ {draft.title} is published · Verified McGill students can now find and join it.</p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              navigator.clipboard?.writeText('https://travelbuddy.app/t/ottawa-dec12').catch(() => {});
+              toast('Invite link copied');
+            }}
+          >
+            Copy invite link
+          </Button>
         </div>
-        <div className="mt-tabs" role="tablist" aria-label="Filter by status">
+      )}
+      <p className="mt-context">Your role: organizer. Participants confirming their place does not confirm the trip — you decide when it goes ahead.</p>
+      <div className="row gap-16 between wrap">
+        <div className="mt-filters" role="tablist" aria-label="Filter by status">
           {FILTERS.map((f) => (
-            <button key={f.id} type="button" role="tab" aria-selected={state.filter === f.id} className={`mt-tab mt-filter${state.filter === f.id ? ' active' : ''}`} onClick={() => set({ filter: f.id })}>
+            <button key={f.id} type="button" role="tab" aria-selected={state.filter === f.id} className={`mt-filter${state.filter === f.id ? ' active' : ''}`} onClick={() => set({ filter: f.id })}>
               {f.label}
             </button>
           ))}
         </div>
-
-        {showLaurentians && <LaurentiansOrganizerCard />}
-
-        {showOttawa &&
-          (published ? (
-            <TripCard>
-              <Pill tone="warn">Pending · Waiting for participants</Pill>
-              <p className="bold" style={{ fontSize: 28, lineHeight: 1.4 }}>
-                A day in Ottawa
-              </p>
-              <p style={{ fontSize: 18, lineHeight: 1.4 }}>You’re the organizer · December 12, 2026 · Minimum 3 · Maximum 4</p>
-              <p className="muted" style={{ fontSize: 17 }}>
-                1 / 3 minimum participants confirmed · 2 more needed before you can confirm the trip.
-              </p>
-              <p className="muted" style={{ fontSize: 17 }}>
-                CAD $360 group estimate · Estimated share:
-              </p>
-              <p className="bold" style={{ fontSize: 20 }}>
-                {perPersonDisplay}
-              </p>
-              <div className="row gap-16 wrap items-center">
-                <button type="button" className="btn btn-primary" disabled>
-                  Confirm trip
-                </button>
-                <p className="muted" style={{ fontSize: 15 }}>
-                  Confirm trip unlocks when at least 3 participants have confirmed.
-                </p>
-              </div>
-            </TripCard>
-          ) : (
-            <TripCard>
-              <Pill>
-                <span className="muted">Draft · Not published yet</span>
-              </Pill>
-              <p className="bold" style={{ fontSize: 28, lineHeight: 1.4 }}>
-                A day in Ottawa
-              </p>
-              <p style={{ fontSize: 18, lineHeight: 1.4 }}>You’re the organizer · December 12, 2026 · Minimum 3 · Maximum 4</p>
-              <p className="muted" style={{ fontSize: 17 }}>
-                1 organizer · Finish the plan and publish before collecting participant confirmations.
-              </p>
-              <p className="muted" style={{ fontSize: 17 }}>
-                CAD $360 group estimate · Estimated share:
-              </p>
-              <p className="bold" style={{ fontSize: 20 }}>
-                {perPersonDisplay}
-              </p>
-              <div>
-                <Button to="/create/destination">Keep planning</Button>
-              </div>
-            </TripCard>
-          ))}
-
-        {empty && (
-          <TripCard>
-            <p className="bold" style={{ fontSize: 24, lineHeight: 1.4 }}>
-              No trips with this status yet
-            </p>
-            <p className="lead">Confirm a ready trip to move it into Confirmed. Close a confirmed trip to stop new joins. Drafts remain under All organized.</p>
-            <div>
-              <Button variant="neutral" onClick={() => set({ filter: 'all' })}>
-                Show all organized
-              </Button>
-            </div>
-          </TripCard>
-        )}
+        <Button variant="secondary" to="/create/destination">
+          + Create a trip
+        </Button>
       </div>
-    </div>
+
+      {showLaurentians && <CabinOrganizerCard />}
+
+      {showOttawa &&
+        (published ? (
+          <TripCardShell media={{ image: tripPhoto('ottawa'), tone: 'linear-gradient(135deg, #4a2f3a, #a05a6a)', label: 'Ottawa' }}>
+            <div className="row gap-16 wrap">
+              <Pill>You’re the organizer</Pill>
+              <Pill tone="warn">Pending · Waiting for participants</Pill>
+            </div>
+            <p className="mt-title">{draft.title}</p>
+            <p className="lead">
+              {draft.departure} · Minimum {draft.min} · Maximum {draft.max}
+            </p>
+            <div className="stack gap-8">
+              <p className="bold" style={{ fontSize: 17 }}>
+                1 of {draft.min} needed confirmed
+              </p>
+              <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={draft.min} aria-valuenow={1}>
+                <span style={{ width: `${100 / draft.min}%` }} />
+              </div>
+            </div>
+            <p className="bold" style={{ fontSize: 20 }}>
+              {perPersonDisplay} · estimated share
+            </p>
+            <div className="row gap-12 wrap items-center">
+              <button type="button" className="btn btn-primary" disabled aria-describedby="ottawa-lock">
+                Confirm trip
+              </button>
+              <p id="ottawa-lock" className="caption">
+                🔒 Unlocks when {draft.min} participants have confirmed ({draft.min - 1} more needed).
+              </p>
+            </div>
+          </TripCardShell>
+        ) : (
+          <TripCardShell media={{ image: tripPhoto('ottawa'), tone: 'linear-gradient(135deg, #4a2f3a, #a05a6a)', label: 'Ottawa' }}>
+            <Pill>
+              <span className="muted">Draft · Not published yet</span>
+            </Pill>
+            <p className="mt-title">{draft.title}</p>
+            <p className="lead">
+              {draft.departure} · Minimum {draft.min} · Maximum {draft.max}
+            </p>
+            <p className="muted" style={{ fontSize: 17 }}>
+              Finish the plan and publish before collecting participant confirmations.
+            </p>
+            <p className="bold" style={{ fontSize: 20 }}>
+              {perPersonDisplay} · estimated share
+            </p>
+            <div>
+              <Button to="/create/review">Continue planning</Button>
+            </div>
+          </TripCardShell>
+        ))}
+
+      {empty && (
+        <Empty title="No trips with this status yet" body="Confirm a ready trip to move it into Confirmed. Close a confirmed trip to stop new joins. Drafts appear under All.">
+          <Button variant="secondary" onClick={() => set({ filter: 'all' })}>
+            Show all
+          </Button>
+        </Empty>
+      )}
+    </Shell>
   );
 }
 
-/* ---------------- 09d My trips · Declined (4002:690) ---------------- */
+/* ---------------- 09d Declined ---------------- */
 export function MyTripsDeclined() {
+  const left = useTrips().filter((v) => v.status === 'declined');
   return (
-    <div className="page">
-      <AppNav active="My trips" />
-      <h1 className="h1">My trips</h1>
-      <div className="stack gap-24">
-        <MyTripsTabs active="declined" />
-        <TripCard>
-          <div>
-            <Pill>
-              <span className="muted">Declined · No place held</span>
-            </Pill>
-          </div>
-          <p className="bold" style={{ fontSize: 28, lineHeight: 1.4 }}>
-            Ottawa day trip
-          </p>
-          <p className="lead">November 7, 2026 · Invitation declined</p>
-          <p style={{ fontSize: 17, lineHeight: 1.4 }}>You declined this invitation. You are not included in the group’s capacity or cost sharing.</p>
-          <p className="bold" style={{ fontSize: 20 }}>
-            Find your next adventure instead.
-          </p>
-          <div>
-            <Button to="/discover">Discover trips</Button>
-          </div>
-        </TripCard>
+    <Shell tab="declined">
+      {left.map((v) => (
+        <ParticipantCard
+          key={v.trip.id}
+          view={v}
+          actions={
+            <Button variant="secondary" to={`/trips/${v.trip.id}`}>
+              {v.full ? 'View trip' : 'View trip · rejoin'}
+            </Button>
+          }
+        />
+      ))}
+      <TripCardShell>
+        <div>
+          <Pill>
+            <span className="muted">Declined invitation · No place held</span>
+          </Pill>
+        </div>
+        <p className="mt-title">Ottawa day trip</p>
+        <p className="lead">November 7, 2026 · Invited by Chloé Gagnon</p>
+        <p style={{ fontSize: 17, lineHeight: 1.4 }}>You declined this invitation, so you’re not included in the group’s capacity or cost split.</p>
+      </TripCardShell>
+      <div className="row gap-12 wrap items-center">
+        <p className="bold" style={{ fontSize: 18 }}>
+          Find your next adventure instead.
+        </p>
+        <Button to="/discover">Discover trips</Button>
       </div>
-    </div>
+    </Shell>
   );
 }
