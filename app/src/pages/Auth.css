@@ -1,0 +1,52 @@
+/* Login (Figma 2:3) — split hero / panel */
+.login { display: flex; min-height: 100vh; background: linear-gradient(90deg, var(--page-from), var(--page-to)); }
+.login-hero { position: relative; width: 50%; max-width: 720px; flex: none; overflow: hidden; }
+.login-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.login-hero::after { content: ''; position: absolute; inset: 0; background: rgba(15, 23, 42, 0.4); }
+.login-panel {
+  flex: 1 1 0; min-width: 0; background: #fff; border-left: 1px solid var(--line);
+  border-radius: 19px 0 0 19px; display: flex; flex-direction: column;
+}
+.login-brand { padding: 47px 47px 0; }
+.login-content { display: flex; flex-direction: column; gap: 32px; padding: 50px 71px 40px; max-width: 720px; }
+.login-input { border-color: var(--line); border-radius: var(--radius-lg); height: 56px; padding: 0 16px; color: var(--muted); }
+.login-input:focus { color: var(--ink); }
+.login-input-wrap { position: relative; display: block; }
+.login-eye { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: 0; padding: 4px; cursor: pointer; }
+.login-check { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--ink); display: inline-flex; align-items: center; justify-content: center; }
+.login-check.on { background: var(--ink); }
+.login-submit {
+  height: 56px; width: 100%; border: 0; border-radius: var(--radius-lg); background: var(--ink); color: #fff;
+  font-weight: 700; font-size: 24px; cursor: pointer; filter: drop-shadow(0 10px 12px rgba(15, 23, 42, 0.07));
+}
+.login-submit:hover { background: var(--accent-hover); }
+.login-signup { font-size: 20px; text-align: center; width: 100%; display: block; }
+
+/* Sign up step list */
+.signup-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; position: relative; }
+.signup-steps li { display: flex; align-items: center; gap: 16px; height: 40px; font-weight: 700; font-size: 18px; line-height: 26px; position: relative; }
+.signup-steps li + li::before { content: ''; position: absolute; left: 17px; top: -18px; width: 2px; height: 20px; border-radius: 1px; background: var(--line-soft); }
+.signup-step-num {
+  width: 36px; height: 36px; border-radius: 18px; background: var(--ink); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 18px; line-height: 24px; flex: none;
+}
+
+/* Verification code digits */
+.code-digit {
+  width: 72px; padding: 16px; border: 1px solid transparent; border-radius: var(--radius-md); background: var(--surface-subtle);
+  font-family: var(--font-ui); font-weight: 700; font-size: 32px; line-height: 1.4; color: var(--ink); outline: none;
+}
+.code-digit:focus { border-color: var(--ink); background: #fff; }
+
+/* Profile setup */
+.seg { border: 0; background: none; padding: 0 4px; cursor: pointer; font-size: 18px; color: var(--muted); }
+.seg.on { color: var(--ink); font-weight: 700; text-decoration: underline; }
+.profile-pic { position: relative; width: 71px; height: 72px; flex: none; }
+.profile-pic img { width: 71px; height: 72px; }
+.profile-pic-check { position: absolute; left: 54px; top: 48px; width: 24px; height: 24px; border-radius: 12px; background: var(--success-text); }
+
+@media (max-width: 900px) {
+  .login-hero { display: none; }
+  .login-panel { border-radius: 0; border-left: 0; }
+  .login-content { padding: 32px 16px; }
+}

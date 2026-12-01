@@ -1,0 +1,25 @@
+.wizard-progress { list-style: none; margin: 0; padding: 0; display: flex; gap: 20px; }
+.wizard-progress li { flex: 1 1 0; min-width: 0; }
+.wizard-step {
+  display: block; padding: 16px; border-radius: var(--radius-md); background: #fff; color: var(--muted);
+  font-weight: 700; font-size: 17px; line-height: 1.4; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.wizard-step:hover { color: var(--ink); }
+.wizard-step.done { color: var(--success-text); }
+.wizard-step.active { background: var(--ink); color: #fff; }
+
+.money-input { position: relative; display: block; }
+.money-input > span { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 18px; color: var(--ink); }
+.money-input .input { padding-left: 30px; }
+
+.itin-row { display: flex; gap: 20px; align-items: flex-start; }
+.itin-row input { font-family: var(--font-ui); color: var(--ink); border: 1px solid transparent; border-radius: 8px; padding: 2px 6px; margin-left: -6px; background: transparent; outline: none; width: 100%; }
+.itin-row input:hover { border-color: var(--line-soft); }
+.itin-row input:focus { border-color: var(--ink); background: #fff; }
+.itin-time { width: 72px !important; flex: none; font-weight: 700; font-size: 20px; }
+.itin-title { font-weight: 700; font-size: 19px; }
+.itin-note { font-size: 16px; color: var(--muted) !important; }
+.itin-remove { border: 0; background: none; cursor: pointer; font-size: 24px; line-height: 1; color: var(--muted); padding: 4px 8px; border-radius: 8px; }
+.itin-remove:hover { background: var(--surface-subtle); color: var(--ink); }
+
+@media (max-width: 900px) { .wizard-progress { flex-wrap: wrap; gap: 8px; } .wizard-progress li { flex: 1 1 30%; } }

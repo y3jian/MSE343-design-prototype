@@ -1,0 +1,25 @@
+.mt-tabs { display: flex; gap: 20px; width: 100%; }
+.mt-tab {
+  flex: 1 1 0; min-width: 0; padding: 18px; border-radius: var(--radius-md); background: #fff; border: 0;
+  font-family: var(--font-ui); font-weight: 700; font-size: 18px; line-height: 1.4; color: var(--muted);
+  text-align: left; text-decoration: none; cursor: pointer;
+}
+.mt-tab:hover { color: var(--ink); }
+.mt-tab.active { background: var(--ink); color: #fff; }
+.mt-filter { padding: 16px; font-size: 17px; }
+
+.mt-pill { padding: 12px; border-radius: var(--radius-lg); font-weight: 700; font-size: 15px; line-height: 1.4; background: var(--surface-subtle); color: var(--ink); }
+.mt-pill.warn { background: var(--warn-surface); color: var(--warn-text); }
+.mt-pill.success { background: var(--success-surface); color: var(--success-text); }
+.mt-pill.neutral { background: var(--surface-subtle); }
+.mt-pill.grow { flex: 1 1 0; }
+
+.mt-callout { border-radius: var(--radius-lg); padding: 16px; display: flex; flex-direction: column; gap: 18px; line-height: 1.4; }
+.mt-callout.success { background: var(--success-surface); }
+.mt-callout.neutral { background: var(--surface-subtle); }
+.mt-context { background: #eef2ff; border-radius: var(--radius-lg); padding: 18px; font-weight: 700; font-size: 17px; line-height: 1.4; }
+
+@media (max-width: 900px) {
+  .mt-tabs { flex-wrap: wrap; gap: 8px; }
+  .mt-tab { flex: 1 1 45%; }
+}
