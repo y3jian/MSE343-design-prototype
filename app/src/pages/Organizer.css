@@ -1,10 +1,23 @@
-.org-lifecycle { background: #fff; border: 1px solid var(--line-soft); border-radius: var(--radius-lg); padding: 16px 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.org-lifecycle { background: #fff; border: 1px solid var(--line-soft); border-radius: var(--radius-lg); padding: 16px 20px; display: flex; gap: 12px 20px; align-items: center; flex-wrap: wrap; }
+.org-lifecycle-status { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.org-main { flex: 1 1 0; min-width: 0; padding: 28px; }
+.org-aside { width: 476px; flex: none; }
 .org-capacity { display: flex; gap: 8px; }
 .org-capacity span { flex: 1 1 0; height: 14px; border-radius: 7px; background: var(--line); transition: background 200ms ease; }
 .org-capacity span.filled { background: var(--success-text); }
-.org-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-soft); }
-.org-status { width: 132px; flex: none; text-align: center; padding: 8px; }
+.org-row { display: flex; align-items: center; gap: 8px 12px; padding: 10px 0; border-top: 1px solid var(--line-soft); flex-wrap: wrap; }
+.org-row-who { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; line-height: 1.4; }
+.org-row-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.org-status { width: 120px; flex: none; text-align: center; padding: 8px; }
 .org-next { background: var(--surface-subtle); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 12px; line-height: 1.4; }
 .org-next.success { background: var(--success-surface); }
-.btn-sm { height: 40px; min-width: 0; padding: 8px 14px; font-size: 15px; }
-@media (max-width: 700px) { .org-row { flex-wrap: wrap; } .org-status { width: auto; } }
+.btn-sm { height: 44px; min-width: 0; padding: 8px 14px; font-size: 15px; }
+
+/* F5 / F37: stack status and actions on narrow screens instead of crushing the text */
+@media (max-width: 1100px) { .org-aside { width: 100%; } .org-main { flex: 1 1 auto; } }
+@media (max-width: 700px) {
+  .org-lifecycle > .row { width: 100%; }
+  .org-lifecycle > .row > * { flex: 1 1 auto; }
+  .org-row-actions { width: 100%; justify-content: space-between; }
+  .org-status { width: auto; }
+}

@@ -1,12 +1,12 @@
 .mt-tabs { display: flex; gap: 12px; width: 100%; border-bottom: 1px solid var(--line); padding-bottom: 0; }
 .mt-tab {
-  flex: 1 1 0; min-width: 0; padding: 16px 18px; border-radius: var(--radius-md) var(--radius-md) 0 0; background: transparent;
+  flex: 1 1 0; min-width: 0; padding: 16px 18px; border-radius: 0; background: transparent;
   font-family: var(--font-ui); font-weight: 700; font-size: 18px; line-height: 1.4; color: var(--muted);
   text-align: left; text-decoration: none; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px;
-  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  display: flex; justify-content: flex-start; align-items: center; gap: 10px;
 }
-.mt-tab:hover { color: var(--ink); background: rgba(255, 255, 255, 0.6); }
-.mt-tab.active { color: var(--ink); background: #fff; border-bottom-color: var(--ink); }
+.mt-tab:hover { color: var(--ink); }
+.mt-tab.active { color: var(--ink); border-bottom-color: var(--accent); }
 .mt-count { min-width: 28px; height: 28px; padding: 0 8px; border-radius: 14px; background: var(--surface-subtle); color: var(--ink); font-size: 15px; display: inline-flex; align-items: center; justify-content: center; }
 .mt-tab.active .mt-count { background: var(--ink); color: #fff; }
 
@@ -25,7 +25,9 @@ a.mt-title:hover { text-decoration: underline; }
 .mt-callout { border-radius: var(--radius-lg); padding: 16px; display: flex; flex-direction: column; gap: 8px; line-height: 1.4; }
 .mt-callout.success { background: var(--success-surface); }
 .mt-callout.neutral { background: var(--surface-subtle); }
-.mt-context { background: #eef2ff; border-radius: var(--radius-lg); padding: 16px 18px; font-weight: 700; font-size: 16px; line-height: 1.4; color: var(--info-text); }
+.mt-callout.warn { background: var(--warn-surface); }
+.mt-callout.warn p:first-child { color: var(--warn-text) !important; }
+.mt-context { background: var(--info-surface); border-radius: var(--radius-lg); padding: 16px 18px; font-weight: 700; font-size: 16px; line-height: 1.4; color: var(--info-text); }
 
 .progress { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; max-width: 420px; }
 .progress span { display: block; height: 100%; background: var(--warn-text); border-radius: 5px; }

@@ -1,13 +1,16 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import hero from '../assets/login-hero.jpg';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import tremblant from '../assets/trips/mont-tremblant.jpg';
+import oldQuebec from '../assets/trips/quebec-city.jpg';
 import logoLarge from '../assets/logo-white-bg.svg';
 import eye from '../assets/eye.svg';
 import check from '../assets/check.svg';
 import genericAvatar from '../assets/generic-avatar.svg';
 import { AppNav } from '../components/AppNav';
+import { useToast } from '../components/Toast';
 import { Brand, Button, PageHeading, Status, TextLink } from '../components/ui';
 import './Auth.css';
+import { Icon } from '../components/Icon';
 
 const EMAIL = 'sophia.laurent@mail.mcgill.ca';
 
@@ -23,7 +26,11 @@ export function Login() {
   return (
     <div className="login">
       <div className="login-hero">
-        <img src={hero} alt="" />
+        <img src={tremblant} alt="Mont-Tremblant village in winter" />
+        <p className="login-hero-caption">
+          <strong>Mont-Tremblant, 110 km from campus.</strong>
+          <span>Six McGill students are going on Nov 28 — find the trip that fits your term.</span>
+        </p>
       </div>
       <div className="login-panel">
         <div className="login-brand">
@@ -113,7 +120,7 @@ export function SignUp() {
           <TextLink to="/login">Already a member? Log in</TextLink>
         </form>
         <aside className="card" style={{ width: 556 }}>
-          <img src={hero} alt="" className="photo" style={{ height: 210 }} />
+          <img src={oldQuebec} alt="Old Quebec in autumn" className="photo" style={{ height: 210 }} />
           <p className="bold" style={{ fontSize: 30, lineHeight: 1.4 }}>
             Travel beyond your timetable
           </p>
@@ -234,7 +241,7 @@ export function EmailVerified() {
           Your verified badge will appear on your companion profile. Next, tell us what you study and how you like to travel.
         </p>
         <div>
-          <Button to="/profile-setup">Set up profile</Button>
+          <Button to="/profile-setup?onboarding=1">Set up profile</Button>
         </div>
       </section>
     </div>
@@ -242,8 +249,13 @@ export function EmailVerified() {
 }
 
 /* ---------------- 03 Profile setup (Figma 4002:210) ---------------- */
+const INTEREST_OPTIONS = ['Culture', 'Food', 'Day trips', 'Nature', 'Outdoors', 'Adventure', 'Nightlife', 'Photography'];
+
 export function ProfileSetup() {
   const navigate = useNavigate();
+  const toast = useToast();
+  const [params] = useSearchParams();
+  const onboarding = params.get('onboarding') === '1';
   const [p, setP] = useState({
     name: 'Sophia Laurent',
     university: 'McGill University',
@@ -253,11 +265,13 @@ export function ProfileSetup() {
     term: 'Fall 2026',
     min: '$50',
     max: '$120',
-    interests: 'Culture  ·  Food  ·  Day trips  ·  Nature',
+    interests: ['Culture', 'Food', 'Day trips', 'Nature'],
+    languages: 'English, French',
   });
-  const upd = (k: keyof typeof p) => (e: React.ChangeEvent<HTMLInputElement>) => setP({ ...p, [k]: e.target.value });
+  type TextKey = Exclude<keyof typeof p, 'exchange' | 'interests'>;
+  const upd = (k: TextKey) => (e: React.ChangeEvent<HTMLInputElement>) => setP({ ...p, [k]: e.target.value });
 
-  const Field = ({ label, k }: { label: string; k: keyof typeof p }) => (
+  const Field = ({ label, k }: { label: string; k: TextKey }) => (
     <label className="field grow">
       <span className="label">{label}</span>
       <input className="input" value={String(p[k])} onChange={upd(k)} />
@@ -266,22 +280,28 @@ export function ProfileSetup() {
 
   return (
     <div className="page">
-      <AppNav active="Find trips" />
-      <PageHeading eyebrow="Your profile" title="Tell us a little about you" lead="Find students with the same schedule, budget and sense of adventure." />
+      {onboarding ? <AppNav active="Find trips" /> : <AppNav />}
+      <PageHeading
+        title={onboarding ? 'Tell us a little about you' : 'Your profile'}
+        lead={onboarding ? 'Find students with the same schedule, budget and sense of adventure.' : 'This is what other students see when you join or organize a trip.'}
+      />
       <div className="row items-start gap-20 responsive-row">
         <form
           className="card"
           style={{ width: 820 }}
           onSubmit={(e) => {
             e.preventDefault();
-            navigate('/home');
+            if (onboarding) navigate('/home');
+            else toast('Profile saved · Companions will see the update');
           }}
         >
           <h2 className="h2">Your university life</h2>
           <div className="row gap-20 items-start">
             {Field({ label: 'Full name', k: 'name' })}
             <label className="field grow">
-              <span className="label">University · Verified 🔒</span>
+              <span className="label row gap-4">
+                University · Verified <Icon name="lock" size={14} label="Locked" />
+              </span>
               <input className="input" value={p.university} readOnly aria-readonly="true" style={{ background: 'var(--surface-subtle)', color: 'var(--muted)' }} />
             </label>
           </div>
@@ -292,10 +312,10 @@ export function ProfileSetup() {
           <div className="row gap-20 items-start">
             <div className="field grow">
               <span className="label">Exchange student</span>
-              <div className="input row gap-8" role="radiogroup" aria-label="Exchange student">
+              <div className="segmented" role="radiogroup" aria-label="Exchange student">
                 {[false, true].map((v) => (
-                  <button key={String(v)} type="button" role="radio" aria-checked={p.exchange === v} className={`seg${p.exchange === v ? ' on' : ''}`} onClick={() => setP({ ...p, exchange: v })}>
-                    {v ? 'Yes' : 'No'}
+                  <button key={String(v)} type="button" role="radio" aria-checked={p.exchange === v} className={`segmented-option${p.exchange === v ? ' on' : ''}`} onClick={() => setP({ ...p, exchange: v })}>
+                    {v ? 'Yes, on exchange' : 'No'}
                   </button>
                 ))}
               </div>
@@ -307,10 +327,23 @@ export function ProfileSetup() {
             {Field({ label: 'Minimum budget · CAD', k: 'min' })}
             {Field({ label: 'Maximum budget · CAD', k: 'max' })}
           </div>
-          {Field({ label: 'Interests', k: 'interests' })}
+          <fieldset className="field chip-field">
+            <legend className="label">Interests</legend>
+            <div className="row gap-8 wrap">
+              {INTEREST_OPTIONS.map((x) => {
+                const on = p.interests.includes(x);
+                return (
+                  <button key={x} type="button" className={`chip outline${on ? ' selected' : ''}`} aria-pressed={on} onClick={() => setP({ ...p, interests: on ? p.interests.filter((i) => i !== x) : [...p.interests, x] })}>
+                    {on && <Icon name="check" size={14} />} {x}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+          {Field({ label: 'Languages you speak', k: 'languages' })}
           <div>
             <button type="submit" className="btn btn-primary">
-              Find trips
+              {onboarding ? 'Find trips' : 'Save changes'}
             </button>
           </div>
         </form>
@@ -338,6 +371,8 @@ export function ProfileSetup() {
             <p>
               {p.exchange ? 'On exchange' : 'Not on exchange'} · {p.term}
             </p>
+            {p.languages.trim() && <p>Speaks {p.languages}</p>}
+            {p.interests.length > 0 && <p className="muted">{p.interests.join(' · ')}</p>}
           </div>
           <p className="small muted">Your choices can be changed later.</p>
         </aside>

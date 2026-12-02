@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppNav } from '../components/AppNav';
-import { StatusTag, TripCard, TripMedia } from '../components/TripCard';
-import { Button } from '../components/ui';
+import { CreateTripCta, StatusTag, TripCard, TripMedia } from '../components/TripCard';
 import { ME, tripPhoto } from '../data/trips';
 import { useDerived, useStore, useTrips } from '../state/store';
 import './Home.css';
+import { Icon } from '../components/Icon';
 
 export const DURATIONS = ['Day trip', 'Weekend', '1 week+'] as const;
 export const EXPERIENCES = ['Culture', 'Outdoors', 'Food', 'Adventure', 'Nature'] as const;
@@ -92,22 +92,27 @@ export function SearchForm({ initial, compact }: { initial: SearchCriteria; comp
 export function Home() {
   const trips = useTrips();
   const { state } = useStore();
-  const { statusLabel, statusTone } = useDerived();
+  const { statusLabel, statusTone, cabinIncreaseResolved } = useDerived();
   const joined = trips.filter((t) => t.status === 'confirmed');
   const popular = [...trips].sort((a, b) => Number(b.trip.tags.includes('Popular')) - Number(a.trip.tags.includes('Popular'))).slice(0, 3);
 
   return (
     <div className="page">
       <AppNav active="Find trips" />
-      <header className="stack gap-8">
-        <h1 className="h-display">Good morning, Sophia</h1>
-        <p className="lead">Find students heading the same way, or start a trip of your own.</p>
-      </header>
-
-      <section className="stack gap-16" aria-labelledby="where-to">
-        <h2 id="where-to" className="h3">
-          Where to?
-        </h2>
+      {/* Photo-led welcome: a real day trip from McGill, with search sitting on the image */}
+      <section className="home-hero" aria-labelledby="greeting">
+        <img src={tripPhoto('laurentians-day')} alt="" className="home-hero-img" />
+        <div className="home-hero-copy">
+          <h1 id="greeting" className="home-hero-title">
+            Good morning, Sophia
+          </h1>
+          <p className="home-hero-lead">Find McGill students heading the same way this term, or start a trip of your own.</p>
+        </div>
+        <Link to="/trips/laurentians-day" className="home-hero-credit">
+          Saint-Sauveur, Laurentians · 75 km from campus
+        </Link>
+      </section>
+      <section className="home-search-wrap" aria-label="Where to?">
         <SearchForm initial={{ q: '', date: '', budget: ME.budgetMax, duration: '', exp: '' }} />
       </section>
 
@@ -117,7 +122,7 @@ export function Home() {
             Your upcoming trips
           </h2>
           <Link to="/my-trips" className="link">
-            All my trips →
+            All my trips <Icon name="arrowRight" size={16} />
           </Link>
         </div>
         <div className="upcoming-list">
@@ -133,7 +138,7 @@ export function Home() {
                   {v.trip.title}
                 </span>
                 <span className="muted" style={{ fontSize: 14 }}>
-                  {v.confirmed} / {v.trip.max} confirmed · CAD ${v.perPerson} / person
+                  {v.confirmed} of {v.trip.max} going · Meet {v.trip.meet.place}, {v.trip.meet.time}
                 </span>
               </span>
               <StatusTag status="confirmed" />
@@ -150,12 +155,12 @@ export function Home() {
                 Laurentians cabin weekend
               </span>
               <span className="muted" style={{ fontSize: 14 }}>
-                You’re the organizer · {state.organizerState === 'pending' ? 'Ready for you to confirm' : 'Group confirmed'}
+                You’re the organizer · {state.organizerState !== 'pending' ? 'Finalized' : cabinIncreaseResolved ? 'Ready for you to finalize' : 'Cost change waiting on answers'}
               </span>
             </span>
             <span className={`tag tag-${statusTone === 'neutral' ? 'neutral' : statusTone}`}>{statusLabel.split(' · ')[0]}</span>
           </Link>
-          {joined.length === 0 && <p className="caption upcoming-empty">You haven’t joined a trip yet. Trips you confirm will appear here.</p>}
+          {joined.length === 0 && <p className="caption upcoming-empty">Trips you join will also appear here.</p>}
         </div>
       </section>
 
@@ -165,7 +170,7 @@ export function Home() {
             Popular with McGill students
           </h2>
           <Link to="/discover" className="link">
-            Explore by distance →
+            Explore by distance <Icon name="arrowRight" size={16} />
           </Link>
         </div>
         <div className="trip-grid">
@@ -175,15 +180,7 @@ export function Home() {
         </div>
       </section>
 
-      <section className="create-cta">
-        <div className="stack gap-8 grow">
-          <h2 className="h3">Have somewhere in mind?</h2>
-          <p className="lead">Organize your own trip. Enter the group total and TravelBuddy works out everyone’s share.</p>
-        </div>
-        <Button variant="secondary" to="/create/destination">
-          Create a trip
-        </Button>
-      </section>
+      <CreateTripCta title="Have somewhere in mind?" body="Organize your own trip. Enter the group total and TravelBuddy works out everyone’s share." />
     </div>
   );
 }

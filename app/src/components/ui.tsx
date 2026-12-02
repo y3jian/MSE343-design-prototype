@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import logo from '../assets/logo.svg';
 
-/* ---------- Button (Figma: "Button" · SDS Primary/Medium, 150×56, hover #004CFF) ---------- */
+/* ---------- Button (Figma: "Button") ---------- */
 type Variant = 'primary' | 'secondary' | 'neutral' | 'ghost' | 'danger';
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
@@ -45,19 +45,57 @@ export function TextLink({ to, onClick, children, className = '' }: { to?: strin
 export function Brand() {
   return (
     <div className="row gap-16">
-      <img src={logo} width={64} height={64} alt="" />
-      <p className="bold" style={{ fontSize: 28 }}>
+      <img src={logo} width={64} height={64} alt="" className="brand-logo" />
+      <p className="bold brand-name" style={{ fontSize: 28 }}>
         TravelBuddy
       </p>
     </div>
   );
 }
 
-/* ---------- Page heading (eyebrow · title · lead) ---------- */
-export function PageHeading({ eyebrow, title, lead, children }: { eyebrow?: string; title: string; lead?: ReactNode; children?: ReactNode }) {
+/* ---------- Page heading: breadcrumb trail (or sign-up step) · title · lead ---------- */
+const CRUMB_LINKS: Record<string, string> = {
+  'Find trips': '/home',
+  'My trips': '/my-trips',
+  Organizing: '/my-trips/organizing',
+  'Manage trip': '/organizer/laurentians',
+  Messages: '/messages',
+};
+
+/**
+ * `path` is "Section / Sub / Current". One segment repeats the nav, so it isn't shown; deeper paths render as a
+ * breadcrumb trail ("you are here", M3 §2.1). "Sign up · Step 1 of 3 · …" renders as a step indicator.
+ */
+export function PageHeading({ eyebrow: path, title, lead, children }: { eyebrow?: string; title: string; lead?: ReactNode; children?: ReactNode }) {
+  const step = path?.match(/Step (\d+) of (\d+)/);
+  const crumbs = !step && path ? path.split(' / ').map((s) => s.replace(/ · Step.*$/, '')) : [];
   return (
-    <header className="stack gap-10">
-      {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+    <header className="page-heading">
+      {step && (
+        <p className="step-indicator" aria-label={`Step ${step[1]} of ${step[2]}`}>
+          {Array.from({ length: Number(step[2]) }, (_, i) => (
+            <span key={i} className={i < Number(step[1]) ? 'on' : ''} />
+          ))}
+          <span className="step-indicator-text">
+            Step {step[1]} of {step[2]}
+          </span>
+        </p>
+      )}
+      {crumbs.length > 1 && (
+        <nav aria-label="Breadcrumb" className="crumbs">
+          <ol>
+            {crumbs.map((c, i) => {
+              const last = i === crumbs.length - 1;
+              const to = CRUMB_LINKS[c];
+              return (
+                <li key={c + i}>
+                  {last || !to ? <span aria-current={last ? 'page' : undefined}>{c}</span> : <Link to={to}>{c}</Link>}
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+      )}
       <h1 className="h1">{title}</h1>
       {lead && <p className="lead">{lead}</p>}
       {children}

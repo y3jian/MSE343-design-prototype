@@ -1,3 +1,21 @@
+/* Photo-led welcome */
+.home-hero {
+  position: relative; overflow: hidden; border-radius: var(--radius-xl); min-height: clamp(300px, 42vh, 440px);
+  display: flex; flex-direction: column; justify-content: flex-end; padding: 40px 40px 88px; color: #fff; background: #3b3a2a;
+}
+.home-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+.home-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 14, 8, 0.05) 10%, rgba(20, 14, 8, 0.7) 78%), linear-gradient(90deg, rgba(20, 14, 8, 0.45) 0%, rgba(20, 14, 8, 0) 60%); }
+.home-hero-copy { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 8px; max-width: 760px; }
+.home-hero-title { margin: 0; font-size: clamp(40px, 5.6vw, 72px); line-height: 1.02; letter-spacing: -0.03em; text-wrap: balance; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.3); }
+.home-hero-lead { font-size: 19px; line-height: 1.4; text-wrap: balance; }
+.home-hero-credit {
+  position: absolute; z-index: 1; right: 20px; top: 18px; font-size: 13px; font-weight: 700; color: #fff; text-decoration: none;
+  background: rgba(20, 14, 8, 0.45); padding: 6px 12px; border-radius: 100px; backdrop-filter: blur(6px);
+}
+.home-hero-credit:hover { text-decoration: underline; }
+/* Search floats onto the photo's lower edge */
+.home-search-wrap { position: relative; z-index: 2; margin: -96px 24px 0; }
+
 /* Search form shared by Home and Search results */
 .search-form {
   background: #fff; border: 1px solid var(--line); border-radius: var(--radius-xl);
@@ -19,7 +37,7 @@
   display: flex; align-items: center; gap: 18px; padding: 14px 20px; background: #fff; border: 1px solid var(--line-soft);
   border-radius: var(--radius-lg); text-decoration: none; color: var(--ink); transition: border-color 150ms ease;
 }
-.upcoming-row:hover { border-color: #b8c4d6; }
+.upcoming-row:hover { border-color: #cdbfa9; }
 .upcoming-date {
   width: 56px; height: 56px; flex: none; border-radius: 12px; background: var(--surface-subtle);
   display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1;
@@ -39,3 +57,9 @@
 
 .upcoming-thumb { width: 96px; height: 64px; flex: none; border-radius: 10px; }
 @media (max-width: 560px) { .upcoming-thumb { display: none; } }
+@media (max-width: 720px) {
+  .home-hero { padding: 24px 20px 72px; min-height: 300px; border-radius: var(--radius-lg); }
+  .home-hero-lead { font-size: 16px; }
+  .home-hero-credit { right: 12px; top: 12px; }
+  .home-search-wrap { margin: -56px 8px 0; }
+}

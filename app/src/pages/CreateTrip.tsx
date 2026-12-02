@@ -3,8 +3,10 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { AppNav } from '../components/AppNav';
 import { useToast } from '../components/Toast';
 import { Button, PageHeading, TextLink } from '../components/ui';
-import { useDerived, useStore, type TripDraft } from '../state/store';
+import { longDate, tripDays, useDerived, useStore, type TripDraft } from '../state/store';
+import { EXPERIENCES } from './Home';
 import './CreateTrip.css';
+import { Icon } from '../components/Icon';
 
 const STEPS = [
   { slug: 'destination', label: 'Destination' },
@@ -51,38 +53,89 @@ function MoneyField({ label, value, onChange }: { label: string; value: number; 
   );
 }
 
+/** Why each step can't be left yet (null = complete). Later steps stay locked until earlier ones are valid (F33). */
+function useStepIssues(): (string | null)[] {
+  const { draft } = useDraft();
+  const { groupTotal } = useDerived();
+  const days = tripDays(draft.departure, draft.returnDate);
+  return [
+    !draft.title.trim() || !draft.destination.trim()
+      ? 'Add a trip title and destination to continue.'
+      : !draft.departure || !draft.returnDate
+        ? 'Choose departure and return dates to continue.'
+        : days === 0
+          ? 'The return date can’t be before the departure date.'
+          : !draft.experiences.length
+            ? 'Pick at least one experience type so students can find your trip.'
+            : null,
+    draft.activities.some((a) => a.title.trim()) ? null : 'Add at least one activity to the plan.',
+    groupTotal > 0 ? null : 'Enter at least one cost so everyone can see their share.',
+    draft.deadline.trim() ? null : 'Set a confirmation deadline so you know who is coming before you book.',
+    null,
+  ];
+}
+
 /* ---------- shared wizard shell ---------- */
 function Shell({ step, children, aside }: { step: Slug; children: ReactNode; aside: ReactNode }) {
   const idx = STEPS.findIndex((s) => s.slug === step);
   const { draft } = useDraft();
+  const issues = useStepIssues();
+  const firstBlocked = issues.findIndex((x) => x);
   const h = HEADINGS[step];
+  const days = tripDays(draft.departure, draft.returnDate);
+  const named = draft.activities.filter((a) => a.title.trim());
   return (
     <div className="page">
-      <AppNav active="Find trips" />
+      <AppNav active="My trips" />
       <PageHeading eyebrow={`My trips / Create a trip · Step ${idx + 1} of 5`} title={h.title} lead={h.lead} />
       <div className="stack gap-24">
         <ol className="wizard-progress" aria-label="Create trip steps">
-          {STEPS.map((s, i) => (
-            <li key={s.slug}>
-              <Link to={`/create/${s.slug}`} className={`wizard-step${i === idx ? ' active' : ''}${i < idx ? ' done' : ''}`} aria-current={i === idx ? 'step' : undefined}>
-                {i < idx ? '✓' : i + 1}&nbsp;&nbsp;{s.label}
-              </Link>
-            </li>
-          ))}
+          {STEPS.map((s, i) => {
+            const locked = firstBlocked !== -1 && i > firstBlocked;
+            const content = (
+              <>
+                {i < idx && !issues[i] ? <Icon name="check" size={15} label="Done:" /> : i + 1}&nbsp;&nbsp;{s.label}
+              </>
+            );
+            return (
+              <li key={s.slug}>
+                {locked ? (
+                  <span className="wizard-step locked" aria-disabled="true" title="Finish the earlier steps first">
+                    {content}
+                  </span>
+                ) : (
+                  <Link to={`/create/${s.slug}`} className={`wizard-step${i === idx ? ' active' : ''}${i < idx && !issues[i] ? ' done' : ''}`} aria-current={i === idx ? 'step' : undefined}>
+                    {content}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
         </ol>
         <div className="row items-start gap-20 responsive-row">
           <section className="card" style={{ width: 820 }}>
             {children}
           </section>
           <aside className="card" style={{ width: 516, lineHeight: 1.4 }}>
-            <p className="h2">Your {draft.destination.split(',')[0] || 'new'} day trip</p>
-            <p className="lead">{draft.departure} · 1 day</p>
-            <div style={{ fontSize: 18 }}>
-              <p>Depart McGill · 8:00 a.m.</p>
-              <p>Back in Montreal · 9:00 p.m.</p>
-            </div>
+            <p className="h2">{draft.title.trim() || `Your ${draft.destination.split(',')[0] || 'new'} trip`}</p>
+            <p className="lead">
+              {longDate(draft.departure) || 'Pick a date'}
+              {days > 1 ? ` – ${longDate(draft.returnDate)} · ${days} days` : days === 1 ? ' · Day trip' : ''}
+            </p>
+            {named.length > 0 && (
+              <div style={{ fontSize: 18 }}>
+                <p>
+                  {named[0].time} · {named[0].title}
+                </p>
+                {named.length > 1 && (
+                  <p>
+                    {named[named.length - 1].time} · {named[named.length - 1].title}
+                  </p>
+                )}
+              </div>
+            )}
             <p className="bold" style={{ fontSize: 18 }}>
-              {draft.experience.replace(/ & /g, ' · ').replace(/\b\w/g, (c) => c.toUpperCase())} · Small group
+              {[...draft.experiences, `${draft.min}–${draft.max} people`].join(' · ')}
             </p>
             <p className="label" style={{ color: 'var(--success-text)' }}>
               Draft · Only you can see this
@@ -111,7 +164,7 @@ function StepActions({ back, next, nextLabel = 'Continue', onNext, blocked }: { 
       <div className="row gap-12 wrap">
         {back && (
           <Button variant="secondary" to={back.to}>
-            ← {back.label}
+            <Icon name="arrowLeft" size={16} /> {back.label}
           </Button>
         )}
         <Button disabled={!!blocked} aria-describedby={blocked ? 'step-blocked' : undefined} onClick={() => (onNext ? onNext() : next && navigate(next))}>
@@ -130,18 +183,43 @@ function StepActions({ back, next, nextLabel = 'Continue', onNext, blocked }: { 
 /* ---------------- 10a Destination ---------------- */
 function StepDestination() {
   const { draft, update } = useDraft();
+  const issues = useStepIssues();
   return (
     <Shell step="destination" aside={null}>
       <h2 className="h2">Step 1 · Destination &amp; dates</h2>
       <TextField label="Trip title" value={draft.title} onChange={(v) => update({ title: v })} />
       <TextField label="Destination" value={draft.destination} onChange={(v) => update({ destination: v })} />
-      <div className="row items-start gap-20">
-        <TextField className="grow" label="Departure" value={draft.departure} onChange={(v) => update({ departure: v })} />
-        <TextField className="grow" label="Return" value={draft.returnDate} onChange={(v) => update({ returnDate: v })} />
+      <div className="row items-start gap-20 responsive-row">
+        <label className="field grow">
+          <span className="label">Departure</span>
+          <input className="input" type="date" min="2026-12-01" value={draft.departure} onChange={(e) => update({ departure: e.target.value, returnDate: draft.returnDate && draft.returnDate < e.target.value ? e.target.value : draft.returnDate })} />
+        </label>
+        <label className="field grow">
+          <span className="label">Return</span>
+          <input className="input" type="date" min={draft.departure || '2026-12-01'} value={draft.returnDate} onChange={(e) => update({ returnDate: e.target.value })} />
+        </label>
       </div>
-      <TextField label="Experience type" value={draft.experience} onChange={(v) => update({ experience: v })} />
+      <fieldset className="field chip-field">
+        <legend className="label">Experience type</legend>
+        <div className="row gap-8 wrap">
+          {EXPERIENCES.map((x) => {
+            const on = draft.experiences.includes(x);
+            return (
+              <button
+                key={x}
+                type="button"
+                className={`chip outline${on ? ' selected' : ''}`}
+                aria-pressed={on}
+                onClick={() => update({ experiences: on ? draft.experiences.filter((e) => e !== x) : [...draft.experiences, x] })}
+              >
+                {on && <Icon name="check" size={14} />} {x}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
       <TextField label="Meeting point" value={draft.meetingPoint} onChange={(v) => update({ meetingPoint: v })} />
-      <StepActions next="/create/itinerary" blocked={!draft.title.trim() || !draft.destination.trim() || !draft.departure.trim() ? 'Add a trip title, destination and departure date to continue.' : undefined} />
+      <StepActions next="/create/itinerary" blocked={issues[0] ?? undefined} />
     </Shell>
   );
 }
@@ -149,6 +227,7 @@ function StepDestination() {
 /* ---------------- 10b Itinerary ---------------- */
 function StepItinerary() {
   const { draft, update } = useDraft();
+  const issues = useStepIssues();
   const setActivity = (i: number, patch: Partial<TripDraft['activities'][number]>) =>
     update({ activities: draft.activities.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
 
@@ -184,7 +263,7 @@ function StepItinerary() {
       <TextLink onClick={() => update({ activities: [...draft.activities, { time: '', title: '', note: '' }] })}>
         <span style={{ fontSize: 17 }}>+ Add an activity</span>
       </TextLink>
-      <StepActions back={{ to: '/create/destination', label: 'Back to Destination' }} next="/create/costs" />
+      <StepActions back={{ to: '/create/destination', label: 'Back to Destination' }} next="/create/costs" blocked={issues[1] ?? undefined} />
     </Shell>
   );
 }
@@ -327,9 +406,13 @@ function StepReview() {
       </h2>
       <ReviewBlock title="Destination & dates" edit="/create/destination">
         <p>
-          {city} · {draft.departure}
+          {city} · {longDate(draft.departure)}
         </p>
-        <p>McGill 8:00 a.m. → Montreal 9:00 p.m.</p>
+        {draft.activities.filter((a) => a.title.trim()).length > 0 && (
+          <p>
+            {draft.activities.filter((a) => a.title.trim())[0].time} {draft.activities.filter((a) => a.title.trim())[0].title}
+          </p>
+        )}
       </ReviewBlock>
       <ReviewBlock title="Your day together" edit="/create/itinerary">
         <p className="muted">{draft.activities.map((a) => a.title).filter(Boolean).join(' → ')}</p>

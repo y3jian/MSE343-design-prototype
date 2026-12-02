@@ -5,7 +5,7 @@ import { useToast } from '../components/Toast';
 import { StatusTag, TripMedia } from '../components/TripCard';
 import { Button, PageHeading, TextLink } from '../components/ui';
 import { PEOPLE, tripPhoto } from '../data/trips';
-import { money, useDerived, useStore, useTripActions, useTrips, type OrganizerFilter, type TripView } from '../state/store';
+import { longDate, money, useDerived, useStore, useTripActions, useTrips, type OrganizerFilter, type TripView } from '../state/store';
 import './MyTrips.css';
 
 type Tab = 'confirmed' | 'interested' | 'organizing' | 'declined';
@@ -99,10 +99,10 @@ function ParticipantCard({ view, actions }: { view: TripView; actions: ReactNode
         {trip.title}
       </Link>
       <p className="lead">
-        {trip.dateLabel} · {trip.schedule}
+        {trip.dateLabel} · Meet {trip.meet.place}, {trip.meet.time}
       </p>
       <p className="bold" style={{ fontSize: 20, lineHeight: 1.4 }}>
-        CAD ${perPerson} / person · {confirmed} / {trip.max} confirmed
+        CAD {money(perPerson)} your share · {confirmed} of {trip.max} going
         {status === 'waitlisted' && ` · You’re #${view.waitlistPosition} on the waitlist`}
       </p>
       <div className="row gap-12 wrap items-center">{actions}</div>
@@ -113,7 +113,8 @@ function ParticipantCard({ view, actions }: { view: TripView; actions: ReactNode
 /* ---------- Laurentians cabin weekend organizer card ---------- */
 function CabinOrganizerCard() {
   const { state } = useStore();
-  const { statusLabel, statusTone, cabinConfirmed, cabinPerPerson } = useDerived();
+  const { statusLabel, statusTone, cabinConfirmed, cabinPerPerson, cabinIncreaseResolved, cabinAcceptances } = useDerived();
+  const waiting = cabinAcceptances.filter((a) => !a.accepted).length;
   const s = state.organizerState;
   return (
     <TripCardShell gap={18} media={{ image: tripPhoto('laurentians-cabin'), tone: 'linear-gradient(135deg, #2f4a3a, #6a8f5e)', label: 'Laurentians' }}>
@@ -131,16 +132,20 @@ function CabinOrganizerCard() {
         CAD {money(cabinPerPerson)} / person · CAD $450 total
       </p>
       {s === 'pending' && (
-        <div className="mt-callout success">
+        <div className={`mt-callout ${cabinIncreaseResolved ? 'success' : 'warn'}`}>
           <p className="bold" style={{ fontSize: 18, color: 'var(--success-text)' }}>
-            ✓ Ready to confirm · Minimum group size reached
+            {cabinIncreaseResolved ? 'Ready to finalize · Minimum group size reached' : `Lucas left · ${waiting} still to accept the new $112.50 share`}
           </p>
-          <p style={{ fontSize: 16 }}>{cabinConfirmed} people confirmed their place. The trip stays Pending until you confirm it.</p>
+          <p style={{ fontSize: 16 }}>
+            {cabinIncreaseResolved
+              ? `${cabinConfirmed} people are going. The trip stays Pending until you finalize it.`
+              : 'You can finalize once everyone accepts — or offer the open place to Jules to keep everyone at $90.'}
+          </p>
         </div>
       )}
       {s === 'confirmed' && (
         <div className="mt-callout success">
-          <p style={{ fontSize: 16 }}>You confirmed this trip. It also appears under Confirmed with your organizer role.</p>
+          <p style={{ fontSize: 16 }}>You finalized this trip. It also appears under Confirmed with your organizer role.</p>
         </div>
       )}
       {s === 'closed' && (
@@ -149,9 +154,9 @@ function CabinOrganizerCard() {
         </div>
       )}
       <div className="row gap-12 wrap">
-        {s === 'pending' && <Button to="/organizer/laurentians/confirm">Confirm trip</Button>}
-        <Button variant={s === 'pending' ? 'secondary' : 'primary'} to="/organizer/laurentians">
-          Manage trip
+        {s === 'pending' && cabinIncreaseResolved && <Button to="/organizer/laurentians/confirm">Finalize trip</Button>}
+        <Button variant={s === 'pending' && cabinIncreaseResolved ? 'secondary' : 'primary'} to="/organizer/laurentians">
+          {s === 'pending' && !cabinIncreaseResolved ? 'Resolve cost change' : 'Manage trip'}
         </Button>
         <Button variant="secondary" to="/messages/laurentians-cabin">
           Open trip chat
@@ -239,7 +244,7 @@ export function MyTripsInterested() {
                   <TextLink
                     onClick={() => {
                       actions.unsave(v.trip.id);
-                      toast(`Removed ${v.trip.title} from Interested`);
+                      toast(`Removed ${v.trip.title} from Interested`, { label: 'Undo', onClick: () => actions.restore(v.trip.id, 'interested') });
                     }}
                   >
                     Remove from Interested
@@ -262,7 +267,7 @@ export function MyTripsInterested() {
 const FILTERS: { id: OrganizerFilter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'pending', label: 'Pending' },
-  { id: 'confirmed', label: 'Confirmed' },
+  { id: 'confirmed', label: 'Finalized' },
   { id: 'closed', label: 'Closed' },
 ];
 
@@ -278,7 +283,7 @@ export function MyTripsOrganizing() {
     <Shell tab="organizing">
       {published && (
         <div className="banner success" role="status">
-          <p className="bold grow">✓ {draft.title} is published · Verified McGill students can now find and join it.</p>
+          <p className="bold grow">{draft.title} is published · Verified McGill students can now find and join it.</p>
           <Button
             variant="secondary"
             onClick={() => {
@@ -315,7 +320,7 @@ export function MyTripsOrganizing() {
             </div>
             <p className="mt-title">{draft.title}</p>
             <p className="lead">
-              {draft.departure} · Minimum {draft.min} · Maximum {draft.max}
+              {longDate(draft.departure)} · Minimum {draft.min} · Maximum {draft.max}
             </p>
             <div className="stack gap-8">
               <p className="bold" style={{ fontSize: 17 }}>
@@ -330,10 +335,10 @@ export function MyTripsOrganizing() {
             </p>
             <div className="row gap-12 wrap items-center">
               <button type="button" className="btn btn-primary" disabled aria-describedby="ottawa-lock">
-                Confirm trip
+                Finalize trip
               </button>
               <p id="ottawa-lock" className="caption">
-                🔒 Unlocks when {draft.min} participants have confirmed ({draft.min - 1} more needed).
+                Unlocks when {draft.min} people are going ({draft.min - 1} more needed).
               </p>
             </div>
           </TripCardShell>
@@ -344,7 +349,7 @@ export function MyTripsOrganizing() {
             </Pill>
             <p className="mt-title">{draft.title}</p>
             <p className="lead">
-              {draft.departure} · Minimum {draft.min} · Maximum {draft.max}
+              {longDate(draft.departure)} · Minimum {draft.min} · Maximum {draft.max}
             </p>
             <p className="muted" style={{ fontSize: 17 }}>
               Finish the plan and publish before collecting participant confirmations.

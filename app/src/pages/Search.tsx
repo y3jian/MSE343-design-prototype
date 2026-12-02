@@ -17,6 +17,16 @@ function matchesDestination(v: TripView, q: string) {
   return s.split(/[\s,]+/).filter(Boolean).every((w) => hay.includes(w));
 }
 
+/** Profile interests from Sophia's setup (Culture · Food · Day trips · Nature). */
+const MY_INTERESTS = ['Culture', 'Food', 'Nature'];
+/** Best match = has a place for you, shared interests, money left under budget, then closer to campus. */
+function matchScore(v: TripView, budget: number) {
+  const open = v.full ? 0 : 100;
+  const shared = v.trip.experiences.filter((x) => MY_INTERESTS.includes(x)).length * 20;
+  const headroom = Math.max(0, budget - v.perPerson) / 4;
+  return open + shared + headroom - v.trip.km / 50;
+}
+
 const fmtDate = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
 
 /* ---------------- 05 Search results (+ 05a empty state) ---------------- */
@@ -47,7 +57,7 @@ export function SearchResults() {
     if (sort === 'price') sorted.sort((a, b) => a.perPerson - b.perPerson);
     if (sort === 'date') sorted.sort((a, b) => a.trip.date.localeCompare(b.trip.date));
     if (sort === 'distance') sorted.sort((a, b) => a.trip.km - b.trip.km);
-    if (sort === 'match') sorted.sort((a, b) => Number(a.full) - Number(b.full));
+    if (sort === 'match') sorted.sort((a, b) => matchScore(b, c.budget) - matchScore(a, c.budget));
     return sorted;
   }, [all, c.q, c.date, c.budget, c.duration, c.exp, sort]);
 
@@ -109,7 +119,7 @@ export function SearchResults() {
                 Sort by
               </span>
               <select className="input sort-select" value={sort} onChange={(e) => setSort(e.target.value)}>
-                <option value="match">Best match</option>
+                <option value="match">Best match for you</option>
                 <option value="price">Lowest price</option>
                 <option value="date">Soonest</option>
                 <option value="distance">Closest to McGill</option>
@@ -120,7 +130,6 @@ export function SearchResults() {
 
         {empty ? (
           <section className="card" style={{ padding: 28 }}>
-            <p className="status warn match-tag">No matching trips · 0 results</p>
             <p className="bold" style={{ fontSize: 26, lineHeight: 1.4 }}>
               {c.q.trim() ? `No trips to ${c.q.trim()} meet all of these filters.` : 'No trips meet all of these filters.'}
             </p>

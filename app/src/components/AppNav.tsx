@@ -1,14 +1,15 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useDerived } from '../state/store';
+import { Icon, type IconName } from './Icon';
 import { Avatar, Brand } from './ui';
 
 /** Figma: "Application navigation" — brand, five pill links, account context. */
-const LINKS = [
-  { label: 'Find trips', to: '/home', match: ['/home', '/search', '/create', '/people'] },
-  { label: 'Discover', to: '/discover', match: ['/discover'] },
-  { label: 'My trips', to: '/my-trips', match: ['/my-trips', '/organizer', '/reviews'] },
-  { label: 'Messages', to: '/messages', match: ['/messages', '/polls'] },
-  { label: 'Notifications', to: '/notifications', match: ['/notifications'] },
+const LINKS: { label: string; short?: string; icon: IconName; to: string; match: string[] }[] = [
+  { label: 'Find trips', short: 'Find', icon: 'search', to: '/home', match: ['/home', '/search', '/create', '/people'] },
+  { label: 'Discover', icon: 'compass', to: '/discover', match: ['/discover'] },
+  { label: 'My trips', short: 'Trips', icon: 'briefcase', to: '/my-trips', match: ['/my-trips', '/organizer', '/reviews'] },
+  { label: 'Messages', icon: 'message', to: '/messages', match: ['/messages', '/polls'] },
+  { label: 'Notifications', short: 'Alerts', icon: 'bell', to: '/notifications', match: ['/notifications'] },
 ];
 
 export function AppNav({ active }: { active?: string }) {
@@ -24,7 +25,11 @@ export function AppNav({ active }: { active?: string }) {
       <div className="app-nav-links">
         {LINKS.map((l) => (
           <Link key={l.label} to={l.to} className={`app-nav-link${current === l.label ? ' active' : ''}`} aria-current={current === l.label ? 'page' : undefined}>
-            {l.label}
+            <Icon name={l.icon} size={20} className="nav-icon" />
+            <span className="nav-full">{l.label}</span>
+            <span className="nav-short" aria-hidden="true">
+              {l.short ?? l.label}
+            </span>
             {l.label === 'Notifications' && unreadCount > 0 && (
               <span className="nav-badge" aria-label={`${unreadCount} unread`}>
                 {unreadCount}

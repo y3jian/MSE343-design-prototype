@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { TRIPS, getTrip, perPerson, type Trip } from '../data/trips';
+import { TRIPS, getTrip, groupTotal, type Trip } from '../data/trips';
 
 /**
  * Prototype state, modelled on the M2 conceptual model:
@@ -21,7 +21,8 @@ export type NoticeKind =
   | 'published'
   | 'organizer-confirmed'
   | 'organizer-closed'
-  | 'spot-accepted';
+  | 'spot-accepted'
+  | 'share-accepted';
 
 export interface Notice {
   id: string;
@@ -34,9 +35,9 @@ export interface Notice {
 export interface TripDraft {
   title: string;
   destination: string;
-  departure: string;
-  returnDate: string;
-  experience: string;
+  departure: string; // ISO yyyy-mm-dd
+  returnDate: string; // ISO yyyy-mm-dd
+  experiences: string[];
   meetingPoint: string;
   activities: { time: string; title: string; note: string }[];
   transport: number;
@@ -51,9 +52,9 @@ export interface TripDraft {
 export const initialDraft: TripDraft = {
   title: 'A day in Ottawa',
   destination: 'Ottawa, Ontario, Canada',
-  departure: 'December 12, 2026',
-  returnDate: 'December 12, 2026',
-  experience: 'Culture & food',
+  departure: '2026-12-12',
+  returnDate: '2026-12-12',
+  experiences: ['Culture', 'Food'],
   meetingPoint: 'McGill University · Roddick Gates',
   activities: [
     { time: '08:00', title: 'Meet at McGill', note: 'Carpool from Roddick Gates.' },
@@ -81,6 +82,8 @@ export interface ProtoState {
   /** Laurentians cabin weekend roster changes made by the organizer */
   julesOffered: boolean;
   reminded: string[];
+  /** Who has accepted the higher $112.50 share after Lucas left (cost increases need consent). */
+  accepted: Record<string, boolean>;
   expanded: Record<string, boolean>;
   sent: Record<string, { text: string; time: string }[]>;
   notifications: Notice[];
@@ -96,6 +99,7 @@ const initialState: ProtoState = {
   filter: 'all',
   julesOffered: false,
   reminded: [],
+  accepted: { noah: true, mei: true, amelie: false },
   expanded: {},
   sent: {},
   notifications: [
@@ -104,7 +108,7 @@ const initialState: ProtoState = {
   ],
 };
 
-const STORAGE_KEY = 'travelbuddy-prototype-state-v2';
+const STORAGE_KEY = 'travelbuddy-prototype-state-v4';
 
 interface Ctx {
   state: ProtoState;
@@ -177,26 +181,43 @@ export interface TripView {
   confirmed: number; // includes Sophia when confirmed
   spotsLeft: number;
   full: boolean;
-  perPerson: number;
+  /** Fixed group budget (sum of cost lines). */
   groupTotal: number;
+  /** How many people the total is split between for Sophia: today's group if she's going, or the group plus her if she joins. */
+  splitBy: number;
+  /** Sophia's share: groupTotal ÷ splitBy. Used for every price shown to her. */
+  perPerson: number;
+  /** Current share for people already going (groupTotal ÷ confirmed). */
+  currentShare: number;
+  /** Lowest possible share, when every place is filled. */
+  shareAtMax: number;
   waitlistPosition: number;
 }
 
+/** One cost rule everywhere (M2 conceptual model): a fixed group total split by the people going. */
 export function viewTrip(trip: Trip, status: Participation | undefined): TripView {
-  const confirmed = trip.memberIds.length + (status === 'confirmed' ? 1 : 0);
+  const going = status === 'confirmed';
+  const confirmed = trip.memberIds.length + (going ? 1 : 0);
   const spotsLeft = Math.max(0, trip.max - confirmed);
-  const pp = perPerson(trip);
+  const total = groupTotal(trip);
+  const splitBy = Math.min(trip.max, going ? confirmed : confirmed + 1);
   return {
     trip,
     status,
     confirmed,
     spotsLeft,
-    full: spotsLeft === 0 && status !== 'confirmed',
-    perPerson: pp,
-    groupTotal: pp * confirmed,
+    full: spotsLeft === 0 && !going,
+    groupTotal: total,
+    splitBy,
+    perPerson: total / splitBy,
+    currentShare: total / confirmed,
+    shareAtMax: total / trip.max,
     waitlistPosition: trip.waitlistAhead + 1,
   };
 }
+
+/** Sophia's share of one cost line. */
+export const lineShare = (lineTotal: number, v: TripView) => lineTotal / v.splitBy;
 
 export function useTrip(id: string | undefined): TripView | undefined {
   const { state } = useStore();
@@ -235,6 +256,8 @@ export function useTripActions() {
       notify('waitlisted', id);
     },
     leaveWaitlist: (id: string) => setStatus(id, 'interested'),
+    /** Silent restore used by Undo — no notification. */
+    restore: (id: string, status: Participation | undefined) => setStatus(id, status),
   };
 }
 
@@ -255,6 +278,9 @@ export function useDerived() {
   const organizerAttending = state.organizerState !== 'pending';
 
   const cabinConfirmed = 4 + (state.julesOffered ? 1 : 0);
+  const cabinAcceptances = ['noah', 'mei', 'amelie'].map((id) => ({ id, accepted: !!state.accepted[id] }));
+  // A share increase is resolved when everyone accepted it, or when filling the place brought the share back down.
+  const cabinIncreaseResolved = state.julesOffered || cabinAcceptances.every((a) => a.accepted);
 
   return {
     // My trips tab counts
@@ -276,16 +302,27 @@ export function useDerived() {
     // Laurentians cabin weekend (organizer)
     cabinConfirmed,
     cabinPerPerson: CABIN_TOTAL / cabinConfirmed,
+    cabinAcceptances,
+    cabinIncreaseResolved,
     statusLabel:
       state.organizerState === 'confirmed'
-        ? 'Confirmed · Trip is going ahead'
+        ? 'Finalized · Trip is going ahead'
         : state.organizerState === 'closed'
           ? 'Closed · No new participants'
-          : 'Pending · Awaiting your confirmation',
+          : 'Pending · Waiting for you to finalize',
     statusTone: (state.organizerState === 'confirmed' ? 'success' : state.organizerState === 'closed' ? 'neutral' : 'warn') as 'success' | 'neutral' | 'warn',
     showLaurentians: state.filter === 'all' || state.filter === state.organizerState,
     showOttawa: state.filter === 'all' || (state.published && state.filter === 'pending'),
   };
 }
 
-export const money = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`);
+/** "2026-12-12" → "December 12, 2026" (empty string stays empty). */
+export const longDate = (iso: string) => (iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' }) : '');
+/** Inclusive day count between two ISO dates (1 for a day trip), or 0 if invalid. */
+export const tripDays = (from: string, to: string) => {
+  if (!from || !to) return 0;
+  const d = Math.round((new Date(to + 'T12:00:00').getTime() - new Date(from + 'T12:00:00').getTime()) / 86400000) + 1;
+  return d > 0 ? d : 0;
+};
+
+export const money = (n: number) => (Math.abs(n - Math.round(n)) < 0.005 ? `$${Math.round(n)}` : `$${n.toFixed(2)}`);

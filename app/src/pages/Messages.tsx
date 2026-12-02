@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { AppNav } from '../components/AppNav';
 import { Button, PageHeading, TextLink } from '../components/ui';
-import { PEOPLE, getTrip } from '../data/trips';
+import { PEOPLE, getTrip, tripPhoto } from '../data/trips';
 import { money, useDerived, useStore, useTrip, useTrips, type Notice } from '../state/store';
 import './Messages.css';
+import { Icon } from '../components/Icon';
 
 interface Msg {
   who: string;
@@ -25,7 +26,8 @@ interface Thread {
 /** Trip chats Sophia can open: every confirmed trip + the trip she organizes. */
 function useThreads(): Thread[] {
   const trips = useTrips();
-  const { cabinConfirmed, cabinPerPerson } = useDerived();
+  const { cabinConfirmed, cabinPerPerson, cabinAcceptances, cabinIncreaseResolved } = useDerived();
+  const waitingOn = cabinAcceptances.filter((a) => !a.accepted).length;
   const { state } = useStore();
   const joined: Thread[] = trips
     .filter((v) => v.status === 'confirmed')
@@ -37,22 +39,22 @@ function useThreads(): Thread[] {
         id: v.trip.id,
         title: v.trip.title,
         people: v.confirmed,
-        preview: `${orgFirst}: Meet at Roddick Gates!`,
+        preview: `${orgFirst}: Meet at ${v.trip.meet.place.split(',')[0]}, ${v.trip.meet.time}`,
         pinned: {
           title: `PINNED · ${v.trip.title}`,
-          when: `${v.trip.shortDate} · ${v.trip.schedule}`,
-          meta: `CAD $${v.perPerson} each · ${v.confirmed} / ${v.trip.max} confirmed · ${orgFirst} organizing`,
+          when: `Meet ${v.trip.meet.place} · ${v.trip.meet.time} (leaves ${v.trip.meet.leave})`,
+          meta: `${v.trip.dateLabel} · CAD ${money(v.perPerson)} each · ${v.confirmed} of ${v.trip.max} going · ${orgFirst} organizing`,
           detailsTo: `/trips/${v.trip.id}`,
         },
         messages: isQuebec
           ? [
-              { who: `${orgFirst} · Organizer · 9:10`, text: 'Hi everyone! Let’s meet at Roddick Gates at 7:50 a.m. so we can leave at 8.' },
+              { who: `${orgFirst} · Organizer · 9:10`, text: `Hi everyone! Let’s meet at ${v.trip.meet.place} at ${v.trip.meet.time} so we can leave at ${v.trip.meet.leave}.` },
               { who: 'Noah · 9:12', text: 'Sounds great. I’ll bring a reusable water bottle and some snacks.' },
               { who: 'Mei · 9:16', text: 'Perfect. Looking forward to exploring Old Quebec together.' },
-              { who: `${orgFirst} · Organizer · just now`, text: 'Welcome Sophia! 🎉 Pickup details are pinned above.' },
+              { who: `${orgFirst} · Organizer · just now`, text: 'Welcome Sophia! The meeting point is pinned above.' },
             ]
           : [
-              { who: `${orgFirst} · Organizer · 9:10`, text: `Hi all! Meet at Roddick Gates by ${v.trip.itinerary[0].time}. Bring layers — it gets cold.` },
+              { who: `${orgFirst} · Organizer · 9:10`, text: `Hi all! Meet at ${v.trip.meet.place} at ${v.trip.meet.time}. Bring layers — it gets cold.` },
               { who: `${orgFirst} · Organizer · just now`, text: 'Welcome Sophia! Glad you could join us.' },
             ],
       };
@@ -61,19 +63,19 @@ function useThreads(): Thread[] {
     id: 'laurentians-cabin',
     title: 'Laurentians cabin weekend',
     people: cabinConfirmed,
-    preview: state.julesOffered ? 'Jules joined · back to $90 each' : 'Cost updated · $112.50 each',
-    alert: state.julesOffered ? undefined : 'Cost updated · Action needed',
+    preview: state.julesOffered ? 'Jules joined · back to $90 each' : 'Everyone accepted the $112.50 share',
+    alert: cabinIncreaseResolved ? undefined : `New $112.50 share · ${waitingOn} still to accept`,
     pinned: {
       title: 'PINNED · Laurentians cabin weekend',
-      when: 'Dec 5–6 · McGill pickup · Weekend cabin stay',
+      when: 'Meet Roddick Gates, McGill · Fri Dec 5, 4:00 p.m. (leaves 4:15 p.m.)',
       meta: `CAD ${money(cabinPerPerson)} each · ${cabinConfirmed} / 5 confirmed · You’re organizing`,
       detailsTo: '/organizer/laurentians',
     },
     messages: [
-      { who: 'Sophia · You · Organizer · 9:10', text: 'Lucas has left the trip. Our total remains $450, now split between 4 travelers: $112.50 each.', mine: true },
-      { who: 'Noah · 9:12', text: 'Thanks for the update. I’m reviewing the new estimate.' },
-      { who: 'Amélie · 9:14', text: 'I can still make it. The cabin weekend sounds wonderful.' },
-      { who: 'Mei · 9:16', text: 'Same here. Let’s keep all pickup details pinned in this chat.' },
+      { who: 'Sophia · You · Organizer · 9:10', text: 'Lucas has left the trip. Our total stays $450, which would be $112.50 each for the 4 of us. Please accept or decline the new share in the app — nothing changes until everyone has answered.', mine: true },
+      { who: 'Noah · 9:12', text: 'Accepted — still in!' },
+      { who: 'Amélie · 9:14', text: 'I need to check my budget for December — I’ll answer by tomorrow.' },
+      { who: 'Mei · 9:16', text: 'Accepted too. The meeting point is pinned above.' },
       ...(state.julesOffered ? [{ who: 'Jules · just now', text: 'Thanks for the spot! Happy to join — see you all on the 5th.' }] : []),
     ],
   };
@@ -90,7 +92,10 @@ function Threads({ threads, active }: { threads: Thread[]; active?: string }) {
         {threads.map((t) => (
           <Link key={t.id} to={`/messages/${t.id}`} className={`msg-thread${active === t.id ? ' active' : ''}`} aria-current={active === t.id ? 'page' : undefined}>
             <span className="bold" style={{ fontSize: 17 }}>
-              {t.title} · {t.people}
+              {t.title}
+            </span>
+            <span className="muted" style={{ fontSize: 13 }}>
+              {t.people} going
             </span>
             <span className={t.alert ? 'bold' : 'muted'} style={{ fontSize: 14, color: t.alert ? 'var(--warn-text)' : undefined }}>
               {t.alert ?? t.preview}
@@ -134,8 +139,10 @@ function Chat({ thread }: { thread: Thread }) {
   return (
     <section className="card msg-chat" aria-label={`${thread.title} chat`}>
       <div className="msg-pinned">
+        {tripPhoto(thread.id) && <img src={tripPhoto(thread.id)} alt="" className="msg-pinned-photo" />}
+        <div className="msg-pinned-body">
         <p className="bold" style={{ fontSize: 14, color: 'var(--muted)' }}>
-          📌 {thread.pinned.title}
+          <Icon name="pin" size={15} /> {thread.pinned.title}
         </p>
         <p className="bold" style={{ fontSize: 19 }}>
           {thread.pinned.when}
@@ -143,7 +150,10 @@ function Chat({ thread }: { thread: Thread }) {
         <p className="muted" style={{ fontSize: 16 }}>
           {thread.pinned.meta}
         </p>
-        <TextLink to={thread.pinned.detailsTo}>View trip details →</TextLink>
+        <TextLink to={thread.pinned.detailsTo}>
+          View trip details <Icon name="arrowRight" size={15} />
+        </TextLink>
+        </div>
       </div>
       <p className="caption">Today · Only confirmed trip members can see this chat</p>
       <div className="stack gap-12" aria-live="polite">
@@ -182,9 +192,9 @@ export function Messages() {
     body = (
       <section className="card grow msg-locked" style={{ padding: 28 }}>
         <p className="bold" style={{ fontSize: 24, lineHeight: 1.45 }}>
-          🔒 Join the trip to chat
+          <Icon name="lock" size={20} /> Join the trip to chat
         </p>
-        <p style={{ fontSize: 17, lineHeight: 1.45 }}>Only confirmed members can open the {lockedTrip.trip.title} chat. Saving a trip as interested doesn’t unlock it.</p>
+        <p style={{ fontSize: 17, lineHeight: 1.45 }}>Only students going on {lockedTrip.trip.title} can see this chat. Saving a trip as interested doesn’t unlock it.</p>
         <div>
           <Button to={`/trips/${lockedTrip.trip.id}`}>Review {lockedTrip.trip.city} trip</Button>
         </div>
@@ -210,9 +220,9 @@ function describe(n: Notice): { title: string; body?: string; action?: { label: 
   switch (n.kind) {
     case 'cost-change':
       return {
-        title: 'Lucas left · Your cost changed',
-        body: 'Laurentians cabin weekend · The $450 total is now split 4 ways instead of 5: CAD $90 → $112.50 per person. Review the change or offer the place to the waitlist.',
-        action: { label: 'Review change', to: '/organizer/laurentians' },
+        title: 'Lucas left your Laurentians cabin weekend',
+        body: 'As organizer: the $450 total would now be split 4 ways, so shares rise from $90 to $112.50. Your participants have been asked to accept the new share — or offer Lucas’s place to Jules on the waitlist to keep everyone at $90.',
+        action: { label: 'Resolve in Manage trip', to: '/organizer/laurentians' },
         tone: 'warn',
       };
     case 'verified':
@@ -231,6 +241,8 @@ function describe(n: Notice): { title: string; body?: string; action?: { label: 
       return { title: 'Laurentians cabin weekend is closed to new joins', action: { label: 'Manage trip', to: '/organizer/laurentians' } };
     case 'spot-accepted':
       return { title: 'Jules accepted the open place', body: 'Laurentians cabin weekend is back to 5 travelers · CAD $90 each.', action: { label: 'Open trip chat', to: '/messages/laurentians-cabin' }, tone: 'success' };
+    case 'share-accepted':
+      return { title: 'Amélie accepted the new $112.50 share', body: 'Laurentians cabin weekend · Everyone going has now agreed to the new share, so you can finalize the trip.', action: { label: 'Manage trip', to: '/organizer/laurentians' }, tone: 'success' };
     default:
       return { title: 'Update' };
   }

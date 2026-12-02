@@ -3,9 +3,10 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { AppNav } from '../components/AppNav';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
+import { Icon } from '../components/Icon';
 import { Avatar, Button, PageHeading } from '../components/ui';
 import { ME, PEOPLE, TRIPS, type Person } from '../data/trips';
-import { useStore, useTrip, useTripActions, type TripView } from '../state/store';
+import { lineShare, money, useStore, useTrip, useTripActions, type TripView } from '../state/store';
 import info from '../assets/info.svg';
 import chevron from '../assets/chevron-down.svg';
 import circleCheck from '../assets/circle-check.svg';
@@ -13,6 +14,9 @@ import genericAvatar from '../assets/generic-avatar.svg';
 import './TripDetails.css';
 
 const first = (p: Person) => p.name.split(' ')[0];
+
+/** The rule behind every share shown in the app (F2/F3). Shown wherever a price is committed to. */
+export const SHARE_RULE = 'If the group total ever goes up, nothing changes for you until you accept the new share — or you can leave.';
 
 /* ---------- shared bits ---------- */
 function Badge({ tone = 'neutral', children }: { tone?: 'neutral' | 'success'; children: ReactNode }) {
@@ -33,26 +37,51 @@ function PersonRow({ person, role }: { person: Person; role?: string }) {
           {person.exchange && !/exchange/i.test(person.program) ? ' · Exchange' : ''}
         </span>
       </span>
-      <Badge>✓ Verified</Badge>
+      <Badge>
+        <Icon name="verified" size={14} /> Verified
+      </Badge>
+      <Icon name="arrowRight" size={16} className="td-chevron" />
     </Link>
   );
 }
 
-function Hero({ view, title, subtitle, badge }: { view: TripView; title: string; subtitle: string; badge?: string }) {
+/** Full-bleed destination photograph that carries the page title (photo-led). */
+function Hero({ view, title, subtitle, badge, top, isPageTitle, large }: { view: TripView; title: string; subtitle: string; badge?: ReactNode; top?: ReactNode; isPageTitle?: boolean; large?: boolean }) {
   const { trip } = view;
+  const Title = isPageTitle ? 'h1' : 'p';
   return (
-    <div className="td-hero" style={{ background: trip.tone }}>
-      {trip.image && <img src={trip.image} alt="" />}
+    <div className={`td-hero${large ? ' td-hero-lg' : ''}`} style={{ background: trip.tone }}>
+      {trip.image && <img src={trip.image} alt={`${trip.destination}`} />}
+      {top && <div className="td-hero-top">{top}</div>}
       <div className="td-hero-content">
-        {badge && <Badge>{badge}</Badge>}
-        <p className="bold td-hero-title">{title}</p>
+        {badge}
+        <Title className="td-hero-title">{title}</Title>
         <p className="bold td-hero-sub">{subtitle}</p>
       </div>
     </div>
   );
 }
 
-/* ---------------- Trip details (Figma 115:16194 / 06b) — one template for every trip ---------------- */
+/** Primary action for the trip, shared by the sidebar and the mobile sticky bar. */
+function useTripCta(view: TripView, open: (m: 'join' | 'leave' | 'waitlist') => void) {
+  const actions = useTripActions();
+  const toast = useToast();
+  const { trip, status, full } = view;
+  if (status === 'confirmed') return { kind: 'chat' as const, label: 'Open trip chat', to: `/messages/${trip.id}` };
+  if (status === 'waitlisted')
+    return {
+      kind: 'leave-waitlist' as const,
+      label: 'Leave waitlist',
+      onClick: () => {
+        actions.leaveWaitlist(trip.id);
+        toast('You left the waitlist. The trip is still saved as interested.');
+      },
+    };
+  if (full) return { kind: 'waitlist' as const, label: 'Join waitlist', onClick: () => open('waitlist') };
+  return { kind: 'join' as const, label: 'Join trip', onClick: () => open('join') };
+}
+
+/* ---------------- Trip details — one template for every trip ---------------- */
 export function TripPage() {
   const { id } = useParams();
   const view = useTrip(id);
@@ -61,57 +90,101 @@ export function TripPage() {
   const toast = useToast();
   const navigate = useNavigate();
   const [modal, setModal] = useState<'join' | 'leave' | 'waitlist' | null>(null);
+  const cta = useTripCta(view ?? ({} as TripView), setModal);
 
   if (!view) return <Navigate to="/search" replace />;
-  const { trip, status, confirmed, spotsLeft, full, perPerson, groupTotal } = view;
+  const { trip, status, confirmed, spotsLeft, full, perPerson, groupTotal, currentShare, shareAtMax, splitBy } = view;
   const organizer = PEOPLE[trip.organizerId];
   const members = trip.memberIds.filter((m) => m !== trip.organizerId).map((m) => PEOPLE[m]);
   const costsOpen = !!state.expanded[`costs/${trip.id}`];
   const underBudget = ME.budgetMax - perPerson;
   const isGoing = status === 'confirmed';
+  const canSave = status === undefined || status === 'interested' || status === 'declined';
+
+  const ctaButton = (className = 'btn-plan') =>
+    cta.kind === 'chat' ? (
+      <Button className={className} to={cta.to}>
+        {cta.label}
+      </Button>
+    ) : (
+      <Button className={className} variant={cta.kind === 'leave-waitlist' ? 'secondary' : 'primary'} onClick={cta.onClick}>
+        {cta.label}
+      </Button>
+    );
 
   return (
-    <div className="page" style={{ gap: 24 }}>
+    <div className="page td-page" style={{ gap: 24 }}>
       <AppNav active="Find trips" />
 
-      <div className="row gap-24 responsive-row">
-        <PageHeading eyebrow={`Find trips / ${trip.city}`} title={trip.title} />
-        {(status === undefined || status === 'interested' || status === 'declined') && (
-          <Button
-            variant="secondary"
-            aria-pressed={status === 'interested'}
-            onClick={() => {
-              if (status === 'interested') {
-                actions.unsave(trip.id);
-                toast('Removed from Interested');
-              } else {
-                actions.save(trip.id);
-                toast('Saved to My trips · Interested. No place is held.');
-              }
-            }}
-          >
-            {status === 'interested' ? '★ Saved as interested' : '☆ Save as interested'}
-          </Button>
-        )}
-      </div>
+      <Hero
+        view={view}
+        large
+        isPageTitle
+        title={trip.title}
+        subtitle={`${trip.destination} · ${trip.dateLabel} · Meet ${trip.meet.place}, ${trip.meet.time}`}
+        badge={
+          <span className="td-hero-badges">
+            <Badge>{full ? `Full · ${trip.waitlistAhead + (status === 'waitlisted' ? 1 : 0)} on waitlist` : `${spotsLeft} ${spotsLeft === 1 ? 'place' : 'places'} open`}</Badge>
+            <Badge>
+              <Icon name="users" size={14} /> {confirmed} of {trip.max} going
+            </Badge>
+          </span>
+        }
+        top={
+          <>
+            <nav aria-label="Breadcrumb" className="crumbs crumbs-on-photo">
+              <ol>
+                <li>
+                  <Link to="/home">Find trips</Link>
+                </li>
+                <li>
+                  <span aria-current="page">{trip.city}</span>
+                </li>
+              </ol>
+            </nav>
+            {canSave && (
+              <button
+                type="button"
+                className="td-save"
+                aria-pressed={status === 'interested'}
+                onClick={() => {
+                  if (status === 'interested') {
+                    actions.unsave(trip.id);
+                    toast('Removed from Interested', { label: 'Undo', onClick: () => actions.restore(trip.id, 'interested') });
+                  } else {
+                    actions.save(trip.id);
+                    toast('Saved to My trips · Interested. No place is held.');
+                  }
+                }}
+              >
+                <Icon name="star" size={16} filled={status === 'interested'} />
+                {status === 'interested' ? 'Saved as interested' : 'Save as interested'}
+              </button>
+            )}
+          </>
+        }
+      />
 
       {status === 'confirmed' && (
         <div className="banner success" role="status">
           <img src={circleCheck} width={20} height={20} alt="" />
           <p className="bold grow">
-            You’re confirmed · participant {confirmed} of {trip.max}. {first(organizer)} has been notified.
+            You’re going · participant {confirmed} of {trip.max}. Meet at {trip.meet.place}, {trip.meet.time}.
           </p>
-          <Button to={`/messages/${trip.id}`}>Open trip chat</Button>
         </div>
       )}
       {status === 'interested' && (
         <div className="banner info" role="status">
-          <p className="bold grow">Saved as interested · no place is held. Join the trip to confirm your place and unlock the chat.</p>
+          <p className="bold grow">
+            {full
+              ? 'Saved as interested · this trip is full. Join the waitlist to be offered the next place that opens.'
+              : 'Saved as interested · no place is held. Join the trip to confirm your place and unlock the chat.'}
+          </p>
         </div>
       )}
       {status === 'declined' && (
         <div className="banner info" role="status">
-          <p className="bold grow">You left this trip and it’s listed under My trips · Declined. You can rejoin while places remain.</p>
+          <p className="bold grow">You left this trip, so it’s listed under My trips · Declined. You can rejoin while places remain.</p>
         </div>
       )}
       {status === 'waitlisted' && (
@@ -120,12 +193,6 @@ export function TripPage() {
         </div>
       )}
 
-      <Hero
-        view={view}
-        badge={full ? `Full · ${trip.waitlistAhead + (status === 'waitlisted' ? 1 : 0)} on waitlist` : `McGill students · ${spotsLeft} ${spotsLeft === 1 ? 'place' : 'places'} open`}
-        title={trip.destination}
-        subtitle={`${trip.dateLabel} · ${trip.schedule}`}
-      />
 
       <div className="row items-start gap-32 responsive-row">
         <div className="stack gap-24 grow">
@@ -135,10 +202,10 @@ export function TripPage() {
             </h2>
             <PersonRow person={organizer} role="Organizer" />
             <div className="row gap-12 wrap">
-              <Badge tone="success">{confirmed} confirmed</Badge>
-              <Badge>
-                Minimum {trip.min} · Maximum {trip.max}
+              <Badge tone="success">
+                {confirmed} of {trip.max} going
               </Badge>
+              <Badge>Minimum {trip.min} to go ahead</Badge>
               {trip.interestedCount + (status === 'interested' ? 1 : 0) > 0 && <Badge>{trip.interestedCount + (status === 'interested' ? 1 : 0)} interested · no place held</Badge>}
             </div>
             <div className="divider" style={{ background: 'var(--line)' }} />
@@ -157,11 +224,12 @@ export function TripPage() {
                       BSc Computer Science · Year 2
                     </span>
                   </span>
-                  <Badge tone="success">✓ Confirmed</Badge>
+                  <Badge tone="success">
+                    <Icon name="check" size={14} /> Going
+                  </Badge>
                 </div>
               )}
             </div>
-            <p className="caption">Select a student to see their verified profile.</p>
           </section>
 
           <section className="td-card" aria-labelledby="glance">
@@ -169,21 +237,28 @@ export function TripPage() {
               The day at a glance
             </h2>
             <div className="stack gap-16">
-              {trip.itinerary.map((s, i) => (
+              <div className="td-stop td-stop-meet">
+                <p className="td-time">{trip.meet.time}</p>
+                <div className="stack" style={{ gap: 4, lineHeight: 1.35 }}>
+                  <p className="bold" style={{ fontSize: 17 }}>
+                    Meet at {trip.meet.place}
+                  </p>
+                  <p className="muted" style={{ fontSize: 15 }}>
+                    {isGoing ? `Look for ${first(organizer)} — the group leaves at ${trip.meet.leave}.` : `Public meeting spot · the group leaves at ${trip.meet.leave}.`}
+                  </p>
+                </div>
+              </div>
+              {trip.itinerary.map((s) => (
                 <div key={s.time} className="td-stop">
                   <p className="td-time">{s.time}</p>
-                  <div className="stack" style={{ gap: 4, lineHeight: 1.35 }}>
-                    <p className="bold" style={{ fontSize: 17 }}>
-                      {s.what}
-                    </p>
-                    {i === 0 && (
-                      <p className="muted" style={{ fontSize: 15 }}>
-                        {isGoing ? 'Exact pickup point is pinned in your trip chat' : s.note}
-                      </p>
-                    )}
-                  </div>
+                  <p className="bold" style={{ fontSize: 17, lineHeight: 1.35 }}>
+                    {s.what}
+                  </p>
                 </div>
               ))}
+              <p className="muted" style={{ fontSize: 15 }}>
+                {trip.meet.back}.
+              </p>
             </div>
           </section>
 
@@ -200,37 +275,59 @@ export function TripPage() {
                 <p style={{ fontSize: 15 }}>{trip.transport.detail}</p>
               </div>
             </div>
-            <p style={{ fontSize: 16, lineHeight: 1.35 }}>Cost increases require your approval.</p>
+          </section>
+
+          <section className="td-card" aria-labelledby="good-to-know">
+            <h2 id="good-to-know" className="td-card-title">
+              Good to know
+            </h2>
+            <ul className="td-tips">
+              {trip.goodToKnow.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
           </section>
         </div>
 
         <aside className="td-card td-aside" aria-labelledby="estimate">
           <h2 id="estimate" className="td-card-title">
-            Trip estimate
+            Your share
           </h2>
+          <div className="stack gap-4">
+            <p className="bold" style={{ fontSize: 34, lineHeight: 1.1 }}>
+              CAD {money(perPerson)}
+            </p>
+            <p className="muted" style={{ fontSize: 15 }}>
+              {money(groupTotal)} group total ÷ {splitBy} {isGoing ? 'people going' : full ? 'people, if a place opens for you' : `people (${confirmed} going + you)`}
+            </p>
+          </div>
           <div>
             <span className={`tag ${underBudget >= 0 ? 'tag-success' : 'tag-warn'}`}>
-              {underBudget >= 0 ? `✓ $${underBudget} under your $${ME.budgetMax} budget` : `$${-underBudget} over your $${ME.budgetMax} budget`}
+              {underBudget >= 0 && <Icon name="check" size={14} />}
+              {underBudget >= 0 ? `${money(underBudget)} under your $${ME.budgetMax} budget` : `${money(-underBudget)} over your $${ME.budgetMax} budget`}
             </span>
           </div>
-          <div className="row between gap-20 bold">
-            <p style={{ fontSize: 16 }}>Per person</p>
-            <p style={{ fontSize: 30 }}>CAD ${perPerson}</p>
-          </div>
+          {!isGoing && !full && currentShare > perPerson && (
+            <p className="td-share-note">
+              Joining lowers everyone’s share from {money(currentShare)} to {money(perPerson)}.
+              {splitBy < trip.max && ` If all ${trip.max} places fill, it drops to ${money(shareAtMax)}.`}
+            </p>
+          )}
           <div className="stack gap-12">
             {trip.costs.map((c) => (
               <div key={c.label} className="row between gap-20" style={{ fontSize: 16 }}>
                 <p className="muted">{c.label}</p>
-                <p>${c.amount}</p>
+                <p>
+                  {money(lineShare(c.total, view))}
+                  {c.total > 0 && (
+                    <span className="muted" style={{ fontSize: 13 }}>
+                      {' '}
+                      of {money(c.total)}
+                    </span>
+                  )}
+                </p>
               </div>
             ))}
-            <div className="divider" style={{ background: 'var(--line)' }} />
-            <div className="row between gap-20" style={{ fontSize: 16 }}>
-              <p className="bold">Group estimate</p>
-              <p className="bold">
-                CAD ${groupTotal} · {confirmed} people
-              </p>
-            </div>
           </div>
           <button type="button" className="td-more" aria-expanded={costsOpen} onClick={() => toggle(`costs/${trip.id}`)}>
             What’s included
@@ -240,7 +337,7 @@ export function TripPage() {
             <div className="stack gap-12 td-inclusions">
               <div>
                 <p className="bold">Included in this estimate</p>
-                <p className="muted">{trip.costs.filter((c) => c.amount > 0).map((c) => c.label.split(' · ')[0]).join(', ')}.</p>
+                <p className="muted">{trip.costs.filter((c) => c.total > 0).map((c) => c.label.split(' · ')[0]).join(', ')}.</p>
               </div>
               <div>
                 <p className="bold">Not included</p>
@@ -248,43 +345,38 @@ export function TripPage() {
               </div>
             </div>
           )}
+          <p className="caption">{SHARE_RULE}</p>
 
+          {ctaButton()}
           {isGoing ? (
-            <>
-              <Button className="btn-plan" to={`/messages/${trip.id}`}>
-                Open trip chat
-              </Button>
-              <button type="button" className="td-leave" onClick={() => setModal('leave')}>
-                Can’t make it? Leave this trip
-              </button>
-            </>
+            <button type="button" className="td-leave" onClick={() => setModal('leave')}>
+              Can’t make it? Leave this trip
+            </button>
           ) : status === 'waitlisted' ? (
-            <>
-              <Button className="btn-plan" variant="secondary" onClick={() => { actions.leaveWaitlist(trip.id); toast('You left the waitlist. The trip is still saved as interested.'); }}>
-                Leave waitlist
-              </Button>
-              <p className="caption">You’re #{view.waitlistPosition} in line · No place held</p>
-            </>
+            <p className="caption">You’re #{view.waitlistPosition} in line · No place held</p>
           ) : full ? (
-            <>
-              <Button className="btn-plan" onClick={() => setModal('waitlist')}>
-                Join waitlist
-              </Button>
-              <p className="caption">
-                Full · {trip.waitlistAhead} {trip.waitlistAhead === 1 ? 'student' : 'students'} waiting · Respond by {trip.joinBy}
-              </p>
-            </>
+            <p className="caption">
+              Full · {trip.waitlistAhead} {trip.waitlistAhead === 1 ? 'student' : 'students'} waiting · Respond by {trip.joinBy}
+            </p>
           ) : (
-            <>
-              <Button className="btn-plan" onClick={() => setModal('join')}>
-                Join trip
-              </Button>
-              <p className="caption">
-                Join by {trip.joinBy} · {spotsLeft} {spotsLeft === 1 ? 'place' : 'places'} left · No payment now
-              </p>
-            </>
+            <p className="caption">
+              Join by {trip.joinBy} · {spotsLeft} {spotsLeft === 1 ? 'place' : 'places'} left · No payment now
+            </p>
           )}
         </aside>
+      </div>
+
+      {/* Mobile: keep the price and the primary action within thumb reach (F6) */}
+      <div className="td-mobilebar" aria-label="Trip actions">
+        <div className="stack" style={{ gap: 2 }}>
+          <p className="bold" style={{ fontSize: 18 }}>
+            CAD {money(perPerson)}
+          </p>
+          <p className="muted" style={{ fontSize: 13 }}>
+            your share{isGoing ? '' : ' if you join'}
+          </p>
+        </div>
+        {ctaButton('td-mobilebar-cta')}
       </div>
 
       <JoinModal open={modal === 'join'} view={view} onClose={() => setModal(null)} onConfirm={() => { actions.join(trip.id); navigate(`/trips/${trip.id}/joined`); }} />
@@ -311,41 +403,42 @@ export function TripPage() {
         </div>
       </Modal>
 
+      {/* Destructive dialog: focus starts on the safe choice (F1) */}
       <Modal open={modal === 'leave'} onClose={() => setModal(null)} labelledBy="leave-title" width={520}>
         <h2 id="leave-title" className="h2">
           Leave {trip.title}?
         </h2>
         <p className="body">
           {first(organizer)} will be notified and your place opens up{trip.waitlistAhead ? ' for the next student on the waitlist' : ''}. The group will be {confirmed - 1} of {trip.max}
-          {confirmed - 1 < trip.min ? `, below the minimum of ${trip.min}` : ''}.
+          {confirmed - 1 < trip.min ? `, below the minimum of ${trip.min}` : ''}, so each remaining share rises to {money(groupTotal / Math.max(1, confirmed - 1))}.
         </p>
         <p className="caption">You can rejoin later while places remain.</p>
         <div className="stack gap-12">
+          <Button variant="neutral" block data-autofocus onClick={() => setModal(null)}>
+            Keep my place
+          </Button>
           <button
             type="button"
             className="btn btn-plan btn-danger-solid"
             onClick={() => {
               actions.leave(trip.id);
               setModal(null);
-              toast(`You left ${trip.title}`);
+              toast(`You left ${trip.title}`, { label: 'Undo', onClick: () => actions.restore(trip.id, 'confirmed') });
             }}
           >
             Leave trip
           </button>
-          <Button variant="neutral" block onClick={() => setModal(null)}>
-            Keep my place
-          </Button>
         </div>
       </Modal>
     </div>
   );
 }
 
-/* ---------------- M3 · Review your place (overlay 6004:425) ---------------- */
+/* ---------------- Review your place (overlay) ---------------- */
 function JoinModal({ open, view, onClose, onConfirm }: { open: boolean; view: TripView; onClose: () => void; onConfirm: () => void }) {
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState(false);
-  const { trip, perPerson, confirmed } = view;
+  const { trip, perPerson, confirmed, groupTotal, currentShare, splitBy } = view;
   const organizer = PEOPLE[trip.organizerId];
   const close = () => {
     setConsent(false);
@@ -358,30 +451,36 @@ function JoinModal({ open, view, onClose, onConfirm }: { open: boolean; view: Tr
       <h2 id="join-title" className="h2">
         Join this trip?
       </h2>
-      <div style={{ color: '#52637d', fontSize: 16, lineHeight: 1.4 }}>
+      <div style={{ color: 'var(--muted)', fontSize: 16, lineHeight: 1.4 }}>
         <p>
           {trip.title} · {trip.dateLabel}
         </p>
-        <p>{trip.schedule}</p>
+        <p>
+          Meet {trip.meet.place}, {trip.meet.time} · {trip.meet.back}
+        </p>
       </div>
       <div className="stack gap-8" style={{ background: 'var(--surface-subtle)', borderRadius: 16, padding: 20, lineHeight: 1.4 }}>
-        <p className="h2">CAD ${perPerson} / person</p>
+        <p className="h2">Your share: CAD {money(perPerson)}</p>
         <p style={{ fontSize: 16 }}>
+          {money(groupTotal)} group total split {splitBy} ways ·{' '}
           {trip.costs
-            .filter((c) => c.amount > 0)
-            .map((c) => `${c.label.split(' · ')[0]} $${c.amount}`)
+            .filter((c) => c.total > 0)
+            .map((c) => `${c.label.split(' · ')[0]} ${money(c.total / splitBy)}`)
             .join(' · ')}
         </p>
-        <p style={{ color: '#52637d', fontSize: 14 }}>No payment now. {trip.excluded} not included.</p>
+        {currentShare > perPerson && (
+          <p className="bold" style={{ fontSize: 15, color: 'var(--success-text)' }}>
+            You joining lowers everyone’s share from {money(currentShare)} to {money(perPerson)}.
+          </p>
+        )}
+        <p style={{ color: 'var(--muted)', fontSize: 14 }}>No payment now. {trip.excluded} not included.</p>
       </div>
       <ul className="modal-list">
         <li>
           You’ll be participant {confirmed + 1} of {trip.max}. {first(organizer)} will be notified.
         </li>
-        <li>The trip chat unlocks as soon as you confirm.</li>
-        <li>
-          Group estimate becomes CAD ${perPerson * (confirmed + 1)}. Higher costs need your approval.
-        </li>
+        <li>The trip chat and exact pickup details unlock as soon as you confirm.</li>
+        <li>{SHARE_RULE}</li>
       </ul>
       <label className={`consent${error ? ' error' : ''}`}>
         <input
@@ -395,10 +494,10 @@ function JoinModal({ open, view, onClose, onConfirm }: { open: boolean; view: Tr
           }}
         />
         <span className={`consent-box${consent ? ' on' : ''}`} aria-hidden="true">
-          {consent ? '✓' : ''}
+          {consent && <Icon name="check" size={16} />}
         </span>
         <span className="bold">
-          I agree to the schedule, {trip.transport.title.toLowerCase()} and CAD ${perPerson} estimate.
+          I agree to the schedule, meeting at {trip.meet.place} at {trip.meet.time}, and a CAD {money(perPerson)} share.
         </span>
       </label>
       {error && (
@@ -428,7 +527,7 @@ function JoinModal({ open, view, onClose, onConfirm }: { open: boolean; view: Tr
   );
 }
 
-/* ---------------- Trip joined (115:16381) ---------------- */
+/* ---------------- Trip joined ---------------- */
 export function TripJoined() {
   const { id } = useParams();
   const view = useTrip(id);
@@ -448,27 +547,27 @@ export function TripJoined() {
           Place confirmed · {confirmed} of {trip.max} participants
         </p>
       </div>
-      <Hero view={view} title={trip.title} subtitle={`${trip.shortDate} · ${trip.schedule}`} />
+      <Hero view={view} title={trip.title} subtitle={`${trip.shortDate} · Meet ${trip.meet.place}, ${trip.meet.time}`} />
       <div className="row items-start gap-24 responsive-row">
         <section className="td-card grow" style={{ gap: 20 }}>
           <div className="row items-start gap-24 wrap">
             <div className="stack grow" style={{ gap: 6 }}>
-              <p className="muted" style={{ fontSize: 14 }}>
-                ESTIMATE / PERSON
+              <p className="muted bold" style={{ fontSize: 14 }}>
+                Your share
               </p>
               <p className="bold" style={{ fontSize: 30, lineHeight: 1.35 }}>
-                CAD ${perPerson}
+                CAD {money(perPerson)}
               </p>
               <p className="muted" style={{ fontSize: 16 }}>
-                Group total · CAD ${groupTotal}
+                {money(groupTotal)} group total ÷ {confirmed} people going
               </p>
             </div>
             <div className="stack" style={{ gap: 6, lineHeight: 1.35 }}>
-              <p className="muted" style={{ fontSize: 14 }}>
-                GROUP SIZE
+              <p className="muted bold" style={{ fontSize: 14 }}>
+                Group size
               </p>
               <p className="bold" style={{ fontSize: 28 }}>
-                {confirmed} / {trip.max} confirmed
+                {confirmed} of {trip.max} going
               </p>
               <p className="muted" style={{ fontSize: 15 }}>
                 Minimum {trip.min} · {trip.max - confirmed} {trip.max - confirmed === 1 ? 'place' : 'places'} left
@@ -482,24 +581,28 @@ export function TripJoined() {
             </Button>
           </div>
         </section>
-        <aside className="td-card" style={{ width: 420, flex: 'none' }}>
+        <aside className="td-card td-aside">
           <h2 className="td-card-title">Before you head out</h2>
           <ol className="next-steps">
             <li>
-              <strong>Say hello in your trip chat.</strong>
-              <span>Meet {others.slice(0, -1).join(', ')} and {others[others.length - 1]}.</span>
+              <strong>
+                Meet at {trip.meet.place}, {trip.meet.time}.
+              </strong>
+              <span>The group leaves at {trip.meet.leave}. It’s pinned at the top of your trip chat.</span>
             </li>
             <li>
-              <strong>Check the pickup point.</strong>
-              <span>It’s pinned at the top of the chat.</span>
+              <strong>Say hello in your trip chat.</strong>
+              <span>
+                Meet {others.slice(0, -1).join(', ')} and {others[others.length - 1]}.
+              </span>
             </li>
             <li>
               <strong>Watch for plan updates.</strong>
-              <span>Higher costs need your approval.</span>
+              <span>{SHARE_RULE}</span>
             </li>
           </ol>
           <Link to="/my-trips" className="link">
-            See it in My trips →
+            See it in My trips <Icon name="arrowRight" size={16} />
           </Link>
         </aside>
       </div>
@@ -507,7 +610,7 @@ export function TripJoined() {
   );
 }
 
-/* ---------------- 07 Companion profile (4002:282) ---------------- */
+/* ---------------- Companion profile ---------------- */
 export function PersonProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -520,7 +623,7 @@ export function PersonProfile() {
       <AppNav active="Find trips" />
       <div className="stack gap-12">
         <button type="button" className="link" onClick={() => navigate(-1)}>
-          ← Back
+          <Icon name="arrowLeft" size={16} /> Back
         </button>
         <PageHeading eyebrow="Find trips / Companion profile" title={`Meet ${first(p)}`} lead="Get to know the student behind your next adventure." />
       </div>
@@ -536,7 +639,7 @@ export function PersonProfile() {
                 {p.name}
               </p>
               <p className="label" style={{ color: 'var(--success-text)' }}>
-                ✓ University email verified
+                <Icon name="verified" size={16} /> University email verified
               </p>
             </div>
           </div>
@@ -546,6 +649,22 @@ export function PersonProfile() {
             <span className="tag tag-neutral">{p.term}</span>
             <span className={`tag ${p.exchange ? 'tag-info' : 'tag-neutral'}`}>{p.exchange ? 'Exchange student' : 'Not on exchange'}</span>
           </div>
+          <dl className="profile-facts">
+            <div>
+              <dt>From</dt>
+              <dd>{p.from}</dd>
+            </div>
+            <div>
+              <dt>Speaks</dt>
+              <dd>{p.languages}</dd>
+            </div>
+            <div>
+              <dt>Track record</dt>
+              <dd>
+                {p.tripsJoined} trips with McGill students · no cancellations
+              </dd>
+            </div>
+          </dl>
           <p className="bold" style={{ fontSize: 24, lineHeight: 1.4 }}>
             A little about {first(p)}
           </p>

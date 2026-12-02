@@ -1,8 +1,9 @@
 import { AppNav } from '../components/AppNav';
-import { TripCard } from '../components/TripCard';
+import { CreateTripCta, TripCard } from '../components/TripCard';
 import { Button, PageHeading, Status } from '../components/ui';
 import { useDerived, useStore, useTrips, type ProtoState } from '../state/store';
 import './Search.css';
+import { Icon } from '../components/Icon';
 
 type Radius = ProtoState['radiusKm'];
 const RADII: Radius[] = [50, 150, 300, 500];
@@ -13,7 +14,6 @@ export function Discover() {
   const { radiusLabel } = useDerived();
   const all = useTrips();
   const inRadius = all.filter((v) => v.trip.km <= state.radiusKm).sort((a, b) => a.trip.km - b.trip.km);
-  const budget = inRadius.filter((v) => v.perPerson < 100);
 
   return (
     <div className="page">
@@ -48,37 +48,16 @@ export function Discover() {
           Popular with McGill students
         </h2>
         {inRadius.length ? (
-          <div className="trip-grid">
-            {inRadius.map((v) => (
-              <TripCard key={v.trip.id} view={v} showDistance />
+          <div className="trip-grid trip-grid-3">
+            {inRadius.map((v, i) => (
+              <TripCard key={v.trip.id} view={v} showDistance featured={i === 0 && inRadius.length > 2} />
             ))}
           </div>
         ) : (
           <p className="lead">No trips within {state.radiusKm} km yet. Try a wider radius.</p>
         )}
 
-        <h2 className="bold" style={{ fontSize: 26, lineHeight: 1.4 }}>
-          Budget-friendly · Under CAD $100
-        </h2>
-        {budget.length ? (
-          <div className="trip-grid">
-            {budget.map((v) => (
-              <TripCard key={v.trip.id} view={v} showDistance />
-            ))}
-          </div>
-        ) : (
-          <p className="lead">No budget-friendly trips in this radius.</p>
-        )}
-
-        <section className="create-cta">
-          <div className="stack gap-8 grow">
-            <h2 className="h3">Nothing quite right?</h2>
-            <p className="lead">Start a trip and invite other students to join you.</p>
-          </div>
-          <Button variant="secondary" to="/create/destination">
-            Create a trip
-          </Button>
-        </section>
+        <CreateTripCta title="Nothing quite right?" body="Start a trip and invite other students to join you." />
       </div>
     </div>
   );
@@ -113,7 +92,7 @@ export function Polls() {
         <p style={{ fontSize: 18, lineHeight: 1.4 }}>Date and destination polls will help your group choose a plan without a long message thread.</p>
         <div>
           <Button variant="secondary" to="/messages">
-            ← Back to chat
+            <Icon name="arrowLeft" size={16} /> Back to chat
           </Button>
         </div>
       </section>
@@ -154,7 +133,7 @@ export function Reviews() {
         </div>
         <div>
           <Button variant="secondary" to="/my-trips">
-            ← Back to My trips
+            <Icon name="arrowLeft" size={16} /> Back to My trips
           </Button>
         </div>
       </section>
