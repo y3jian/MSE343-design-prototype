@@ -8,6 +8,7 @@ import { SearchResults } from './pages/Search';
 import { PersonProfile, TripJoined, TripPage } from './pages/TripDetails';
 import { MyTripsConfirmed, MyTripsDeclined, MyTripsInterested, MyTripsOrganizing } from './pages/MyTrips';
 import { Discover, Polls, Reviews } from './pages/Discover';
+import { FEED_KEY } from './pages/Feed';
 import { CreateTrip } from './pages/CreateTrip';
 import { CloseTrip, ConfirmTrip, EditTrip, ManageTrip } from './pages/Organizer';
 import { Messages, Notifications } from './pages/Messages';
@@ -27,6 +28,7 @@ function Reset() {
   const navigate = useNavigate();
   useEffect(() => {
     reset();
+    sessionStorage.removeItem(FEED_KEY);
     navigate('/login', { replace: true });
   }, [reset, navigate]);
   return null;

@@ -1,67 +1,10 @@
 import { AppNav } from '../components/AppNav';
-import { CreateTripCta, TripCard } from '../components/TripCard';
 import { Button, PageHeading, Status } from '../components/ui';
-import { useDerived, useStore, useTrips, type ProtoState } from '../state/store';
 import './Search.css';
 import { Icon } from '../components/Icon';
 
-type Radius = ProtoState['radiusKm'];
-const RADII: Radius[] = [50, 150, 300, 500];
-
-/* ---------------- 14 Discover (4002:498) ---------------- */
-export function Discover() {
-  const { state, set } = useStore();
-  const { radiusLabel } = useDerived();
-  const all = useTrips();
-  const inRadius = all.filter((v) => v.trip.km <= state.radiusKm).sort((a, b) => a.trip.km - b.trip.km);
-
-  return (
-    <div className="page">
-      <AppNav active="Discover" />
-      <PageHeading eyebrow="Discover" title="A change of scenery, close to campus" lead="No destination in mind? Browse trips other McGill students are planning, by distance from campus." />
-      <div className="stack gap-24">
-        <section className="card" style={{ padding: 24, gap: 14 }} aria-labelledby="radius-label">
-          <div className="row between gap-16 wrap">
-            <p id="radius-label" className="bold" style={{ fontSize: 18 }}>
-              Starting from McGill University, Montreal
-            </p>
-            <p className="bold" aria-live="polite" style={{ color: 'var(--success-text)' }}>
-              {radiusLabel} · {inRadius.length} {inRadius.length === 1 ? 'trip' : 'trips'}
-            </p>
-          </div>
-          <div className="row gap-12" role="radiogroup" aria-labelledby="radius-label">
-            {RADII.map((r) => {
-              const n = all.filter((v) => v.trip.km <= r).length;
-              return (
-                <button key={r} type="button" role="radio" aria-checked={state.radiusKm === r} className={`radius-chip${state.radiusKm === r ? ' selected' : ''}`} onClick={() => set({ radiusKm: r })}>
-                  {r} km
-                  <small>
-                    {n} {n === 1 ? 'trip' : 'trips'}
-                  </small>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        <h2 className="bold" style={{ fontSize: 28, lineHeight: 1.4 }}>
-          Popular with McGill students
-        </h2>
-        {inRadius.length ? (
-          <div className="trip-grid trip-grid-3">
-            {inRadius.map((v, i) => (
-              <TripCard key={v.trip.id} view={v} showDistance featured={i === 0 && inRadius.length > 2} />
-            ))}
-          </div>
-        ) : (
-          <p className="lead">No trips within {state.radiusKm} km yet. Try a wider radius.</p>
-        )}
-
-        <CreateTripCta title="Nothing quite right?" body="Start a trip and invite other students to join you." />
-      </div>
-    </div>
-  );
-}
+/* ---------------- 14 Discover: now the trip-stories feed (see Feed.tsx) ---------------- */
+export { Discover } from './Feed';
 
 /* ---------------- 16 Polls · Coming soon (4002:570) ---------------- */
 export function Polls() {
