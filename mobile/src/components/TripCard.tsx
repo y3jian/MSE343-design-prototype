@@ -150,7 +150,7 @@ export function CreateTripCta({ title, body }: { title: string; body: string }) 
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: C.surface, borderRadius: R.xl, borderWidth: 1, borderColor: C.lineSoft, overflow: 'hidden', ...shadow.card },
+  card: { backgroundColor: C.blue, borderRadius: R.xl, borderWidth: 1, borderColor: C.lineSoft, overflow: 'hidden', ...shadow.card },
   foot: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 12, marginTop: 2, borderTopWidth: 1, borderTopColor: C.lineSoft },
   go: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
   cta: { borderRadius: R.xl, overflow: 'hidden', padding: 22, gap: 16, minHeight: 210, justifyContent: 'flex-end' },

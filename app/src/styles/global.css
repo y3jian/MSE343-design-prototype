@@ -19,8 +19,8 @@
   --surface-subtle: #f2f4f8;
   --page-from: #fafafa;
   --page-to: #f5f7fb;
-  --success-surface: var(--green);
-  --success-text: #2e6400;
+  --success-surface: #e8f6ef; /* soft mint, as in the style guide */
+  --success-text: #166a55; /* forest green */
   --warn-surface: var(--peach);
   --warn-text: #8a3a00;
   --danger-surface: var(--pink);
@@ -462,18 +462,15 @@ textarea.input { resize: vertical; min-height: 120px; }
 /* ---------- Bright palette touches ---------- */
 .app-nav-link.active { background: var(--blue); color: var(--ink); }
 .tab.active, .chip.dark.selected { background: var(--pink); color: var(--ink); border-color: transparent; }
-.chip.selected { background: var(--green); color: var(--ink); }
+.chip.selected { background: var(--success-surface); color: var(--success-text); }
 .btn-primary:hover { background: var(--accent); }
 .badge.dark { background: var(--peach); color: var(--ink); }
 .nav-badge { background: var(--accent); }
-.toast { border-left: 6px solid var(--green); }
+.toast { border-left: 6px solid var(--success-text); }
 .create-cta { background: var(--peach); border-color: transparent; }
-/* Trip cards cycle through the four colours */
-.trip-grid > .trip-card:nth-child(4n + 1) .trip-card-body { background: var(--pink); }
-.trip-grid > .trip-card:nth-child(4n + 2) .trip-card-body { background: var(--blue); }
-.trip-grid > .trip-card:nth-child(4n + 3) .trip-card-body { background: var(--green); }
-.trip-grid > .trip-card:nth-child(4n + 4) .trip-card-body { background: var(--peach); }
-.trip-grid > .trip-card .tag-neutral { background: rgba(255, 255, 255, 0.7); }
+/* Trip cards share one light-blue background */
+.trip-card .trip-card-body { background: var(--blue); }
+.trip-card .tag-neutral { background: rgba(255, 255, 255, 0.7); }
 
 /* ---------- Headings in the deck's serif ---------- */
 h1, h2, .h-display, .h1, .h2, .h3, .home-hero-title, .td-hero-title, .trip-card-title {
