@@ -262,7 +262,7 @@ export function Card({ children, gap = 14, pad = 20, style }: { children: ReactN
 }
 
 export function Tag({ children, tone = 'neutral', icon, style }: { children: ReactNode; tone?: Tone | 'dark' | 'light'; icon?: IconName; style?: StyleProp<ViewStyle> }) {
-  const t = tone === 'dark' ? { bg: C.ink, fg: '#fff' } : tone === 'light' ? { bg: 'rgba(255,255,255,0.94)', fg: C.ink } : TONES[tone];
+  const t = tone === 'dark' ? { bg: C.ink, fg: '#fff' } : tone === 'success' ? { bg: C.successText, fg: '#fff' } : tone === 'light' ? { bg: 'rgba(255,255,255,0.94)', fg: C.ink } : TONES[tone];
   return (
     <View style={[s.tag, { backgroundColor: t.bg }, style]}>
       {icon && <Icon name={icon} size={13} color={t.fg} filled={icon === 'star'} />}

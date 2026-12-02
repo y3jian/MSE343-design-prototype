@@ -2,7 +2,7 @@
 export const C = {
   // Bright pastel palette (matches the Group 17 deck): pink, blue, green, peach
   pink: '#ffc4e1',
-  blue: '#bde6ff',
+  blue: '#dff1ff',
   green: '#d4fc7a',
   peach: '#ffd6ad',
   ink: '#141414',
@@ -20,7 +20,7 @@ export const C = {
   dangerSurface: '#ffc4e1',
   dangerText: '#a3123f',
   dangerSolid: '#c50000',
-  infoSurface: '#bde6ff',
+  infoSurface: '#dff1ff',
   infoText: '#0a4c8a',
   accent: '#d6246e',
   accentSoft: '#ffc4e1',
