@@ -95,9 +95,9 @@ export function Discover() {
       <AppNav active="Discover" />
       <header className="feed-head">
         <div className="stack gap-8">
-          <p className="eyebrow">Discover · Trip stories</p>
-          <h1 className="h1">See where students actually went</h1>
-          <p className="lead">Real trips from McGill students: the photos, the plan and what it really cost. Like one? Copy it or join the next one.</p>
+          <p className="eyebrow">Discover</p>
+          <h1 className="h1">Trip stories</h1>
+          <p className="lead">Photos, itineraries and costs from trips McGill students have taken.</p>
         </div>
         <Button onClick={() => setComposing(true)}>
           <Icon name="camera" size={18} /> Share your trip
