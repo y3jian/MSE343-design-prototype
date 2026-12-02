@@ -1,12 +1,12 @@
 .filter-chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 20px;
-  background: var(--surface-subtle); border: 1px solid #d8cfc0; font-weight: 700; font-size: 15px; line-height: 24px;
+  background: var(--surface-subtle); border: 1px solid #d3d7e0; font-weight: 700; font-size: 15px; line-height: 24px;
 }
 .filter-chip button {
   width: 36px; height: 36px; margin: -5px -4px -5px 0; border-radius: 18px; border: 0; background: none; cursor: pointer;
-  font-weight: 700; font-size: 20px; line-height: 1; color: #4a443c;
+  font-weight: 700; font-size: 20px; line-height: 1; color: #3d3f47;
 }
-.filter-chip button:hover { background: #e9e2d6; color: var(--ink); }
+.filter-chip button:hover { background: #e6e8ee; color: var(--ink); }
 .sort-select { width: auto; padding: 10px 12px; font-size: 16px; border-radius: 10px; cursor: pointer; }
 .match-tag { padding: 10px; font-size: 14px; }
 
@@ -15,8 +15,8 @@
   color: var(--muted); font-family: var(--font-ui); font-weight: 700; font-size: 15px; line-height: 1.4; cursor: pointer;
 }
 .radius-chip:hover { color: var(--ink); border-color: var(--line); }
-.radius-chip.selected { background: var(--success-surface); color: var(--success-text); border-color: #b7dfca; }
+.radius-chip.selected { background: var(--success-surface); color: var(--success-text); border-color: #a9e04a; }
 .radius-chip small { display: block; font-weight: 400; font-size: 13px; }
 .poll-option { position: relative; overflow: hidden; display: flex; gap: 20px; align-items: center; padding: 20px; border-radius: var(--radius-lg); background: var(--surface-subtle); line-height: 1.4; }
 .poll-option > * { position: relative; }
-.poll-bar { position: absolute !important; left: 0; top: 0; bottom: 0; background: #e9e2d6; }
+.poll-bar { position: absolute !important; left: 0; top: 0; bottom: 0; background: #e6e8ee; }

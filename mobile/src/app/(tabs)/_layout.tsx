@@ -18,7 +18,7 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: C.ink,
-        tabBarInactiveTintColor: '#8c8478',
+        tabBarInactiveTintColor: '#8a8e98',
         tabBarLabelStyle: { fontFamily: F.bold, fontSize: 11 },
         tabBarStyle: { backgroundColor: '#fff', borderTopColor: C.line, ...(Platform.OS === 'android' ? { height: 64, paddingBottom: 8 } : {}) },
         tabBarBadgeStyle: { backgroundColor: C.dangerSolid, fontFamily: F.bold, fontSize: 11 },

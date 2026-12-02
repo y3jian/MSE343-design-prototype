@@ -104,10 +104,10 @@ export default function SearchResults() {
     >
       <Stack gap={6}>
         <T bold size={26} lh={1.2}>
-          {empty ? 'No trips match just yet' : 'A little closer to your next adventure'}
+          {empty ? 'No trips match' : 'Trips that match'}
         </T>
         <T muted size={15}>
-          {empty ? 'Try loosening one filter, or organize the trip you wish existed.' : 'Trips that match your dates, budget and travel style.'}
+          {empty ? 'Try removing a filter, or organize the trip yourself.' : 'Based on your dates, budget and interests.'}
         </T>
       </Stack>
 
@@ -162,7 +162,7 @@ export default function SearchResults() {
           )}
           <Divider />
           <T bold size={18}>
-            Or organize the trip you wish existed.
+            Or organize the trip yourself.
           </T>
           <Row gap={10}>
             <Button to="/create/destination" style={{ flex: 1 }}>

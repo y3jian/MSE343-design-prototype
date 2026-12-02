@@ -36,7 +36,7 @@ export function T({ children, size = 16, bold, medium, muted, color, center, lh 
       onPress={onPress}
       numberOfLines={numberOfLines}
       style={[
-        { fontFamily: bold ? F.bold : medium ? F.medium : F.regular, fontSize: size, lineHeight: Math.round(size * lh), color: color ?? (muted ? C.muted : C.ink) },
+        { fontFamily: bold ? (size >= 22 ? F.display : F.bold) : medium ? F.medium : F.regular, fontSize: size, lineHeight: Math.round(size * lh), color: color ?? (muted ? C.muted : C.ink) },
         center && { textAlign: 'center' },
         style,
       ]}

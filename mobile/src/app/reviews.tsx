@@ -7,11 +7,11 @@ import { C, R } from '../theme';
 export default function Reviews() {
   return (
     <Screen header={<Header title="Trip reviews" />}>
-      <PageTitle title="Good trips deserve good words" lead="Post-trip reviews are on the way." />
+      <PageTitle title="Trip reviews" lead="Rate a trip after you get back." />
       <Card>
         <Banner icon="clock">Coming soon · Available after a trip</Banner>
         <T bold size={26} lh={1.3}>
-          How was your adventure?
+          How was the trip?
         </T>
         <Row between>
           {[1, 2, 3, 4, 5].map((n) => (

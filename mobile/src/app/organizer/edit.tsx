@@ -22,7 +22,7 @@ export default function EditTrip() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
       <Screen header={<Header title="Edit trip" />}>
-        <PageTitle title="Keep your trip up to date" lead="Update your plan and make changes clear to the whole group." />
+        <PageTitle title="Edit trip" lead="Changes are shared with everyone going." />
         <Card>
           {fields.map(([k, label]) => (
             <Field

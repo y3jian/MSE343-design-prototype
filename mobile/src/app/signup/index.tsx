@@ -11,10 +11,10 @@ export default function SignUp() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
       <Screen header={<Header title="Create account" />}>
-        <PageTitle step={[1, 3]} title="Join your campus community" lead="A university email is your ticket to trusted travel companions." />
+        <PageTitle step={[1, 3]} title="Create your account" lead="Sign up with your McGill email so other students know you’re a student too." />
         <Card>
           <T bold size={22}>
-            Your next adventure starts here
+            Plan trips with other McGill students
           </T>
           <Field
             label="University email"

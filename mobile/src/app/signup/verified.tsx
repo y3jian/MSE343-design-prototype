@@ -5,11 +5,11 @@ import { EMAIL } from '../../data/trips';
 export default function EmailVerified() {
   return (
     <Screen header={<Header title="Done" />}>
-      <PageTitle step={[3, 3]} title="You’re verified, Sophia" lead="Your McGill University email is confirmed. Let’s make this trip yours." />
+      <PageTitle step={[3, 3]} title="You’re verified, Sophia" lead="Your McGill email is confirmed. Next, set up your profile." />
       <Card>
         <Banner icon="verified">Verified university student</Banner>
         <T bold size={26} lh={1.3}>
-          Welcome to the McGill travel community.
+          You can now join and organize trips.
         </T>
         <T bold size={17}>
           {EMAIL}

@@ -7,7 +7,7 @@ import { C, R } from '../theme';
 export default function Polls() {
   return (
     <Screen header={<Header title="Trip polls" />}>
-      <PageTitle title="Decide together" lead="Date and destination polls will live right inside your trip chat." />
+      <PageTitle title="Polls" lead="Vote on dates and places inside your trip chat." />
       <Card>
         <Banner icon="clock">Coming soon · Inside trip chat</Banner>
         <T bold size={24} lh={1.3}>

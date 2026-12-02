@@ -11,7 +11,7 @@ export function useFinalizeBlocker() {
   const { cabinIncreaseResolved, cabinAcceptances } = useDerived();
   if (cabinIncreaseResolved) return null;
   const waiting = cabinAcceptances.filter((a) => !a.accepted).map((a) => PEOPLE[a.id].name.split(' ')[0]);
-  return `Waiting for ${waiting.join(' and ')} to accept the new $112.50 share — or offer Lucas’s place to Jules to bring everyone back to $90.`;
+  return `Waiting for ${waiting.join(' and ')} to accept the new $112.50 share, or offer Lucas’s place to Jules to bring everyone back to $90.`;
 }
 
 /* ---------------- Finalize trip / Close trip ---------------- */
@@ -52,7 +52,7 @@ export function OrganizerDecision({ kind }: { kind: 'confirm' | 'close' }) {
                 ? [
                     'The trip changes from Pending to Finalized and everyone going is notified.',
                     'It stays in Organizing and also appears under Going with your organizer role.',
-                    'No payment is collected — the group settles costs directly.',
+                    'TravelBuddy doesn’t collect payment. The group settles costs directly.',
                   ]
                 : ['The trip moves to Closed and new students can no longer join or waitlist.', 'Your group, chat and agreed shares stay unchanged.', 'This does not cancel the trip or remove anyone.']
             }

@@ -148,7 +148,7 @@ export default function Home() {
 }
 
 const s = StyleSheet.create({
-  hero: { height: 400, paddingHorizontal: 20, paddingBottom: 72, overflow: 'hidden', backgroundColor: '#3b3a2a' },
+  hero: { height: 400, paddingHorizontal: 20, paddingBottom: 72, overflow: 'hidden', backgroundColor: '#2a2c3a' },
   credit: { backgroundColor: 'rgba(20,14,8,0.45)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 100 },
   searchCard: { marginTop: -52, marginHorizontal: 12, backgroundColor: C.surface, borderRadius: R.xl, padding: 18, borderWidth: 1, borderColor: C.line, ...shadow.float },
   upcoming: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, backgroundColor: C.surface, borderRadius: R.lg, borderWidth: 1, borderColor: C.lineSoft },

@@ -16,7 +16,7 @@ import './TripDetails.css';
 const first = (p: Person) => p.name.split(' ')[0];
 
 /** The rule behind every share shown in the app (F2/F3). Shown wherever a price is committed to. */
-export const SHARE_RULE = 'If the group total ever goes up, nothing changes for you until you accept the new share — or you can leave.';
+export const SHARE_RULE = 'If the group total ever goes up, nothing changes for you until you accept the new share. You can also leave.';
 
 /* ---------- shared bits ---------- */
 function Badge({ tone = 'neutral', children }: { tone?: 'neutral' | 'success'; children: ReactNode }) {
@@ -244,7 +244,7 @@ export function TripPage() {
                     Meet at {trip.meet.place}
                   </p>
                   <p className="muted" style={{ fontSize: 15 }}>
-                    {isGoing ? `Look for ${first(organizer)} — the group leaves at ${trip.meet.leave}.` : `Public meeting spot · the group leaves at ${trip.meet.leave}.`}
+                    {isGoing ? `Look for ${first(organizer)}. The group leaves at ${trip.meet.leave}.` : `Public meeting spot · the group leaves at ${trip.meet.leave}.`}
                   </p>
                 </div>
               </div>
@@ -341,7 +341,7 @@ export function TripPage() {
               </div>
               <div>
                 <p className="bold">Not included</p>
-                <p className="muted">{trip.excluded}. No payment is collected in TravelBuddy — the group settles costs directly.</p>
+                <p className="muted">{trip.excluded}. TravelBuddy doesn’t collect payment. The group settles costs directly.</p>
               </div>
             </div>
           )}
@@ -520,7 +520,7 @@ function JoinModal({ open, view, onClose, onConfirm }: { open: boolean; view: Tr
           Confirm &amp; join
         </Button>
         <Button variant="neutral" block onClick={close}>
-          Not yet — back to trip details
+          Not yet, back to trip details
         </Button>
       </div>
     </Modal>
@@ -625,7 +625,7 @@ export function PersonProfile() {
         <button type="button" className="link" onClick={() => navigate(-1)}>
           <Icon name="arrowLeft" size={16} /> Back
         </button>
-        <PageHeading eyebrow="Home / Companion profile" title={`Meet ${first(p)}`} lead="Get to know the student behind your next adventure." />
+        <PageHeading eyebrow="Home / Companion profile" title={`Meet ${first(p)}`} lead="See who you’d be travelling with." />
       </div>
       <div className="row items-start gap-20 responsive-row">
         <section className="card" style={{ width: 820, padding: 28 }}>

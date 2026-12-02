@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@expo-google-fonts/karla": "^0.4.2",
+    "@expo-google-fonts/hanken-grotesk": "^0.4.3",
+    "@expo-google-fonts/neuton": "^0.4.1",
     "expo": "~58.1.1",
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",

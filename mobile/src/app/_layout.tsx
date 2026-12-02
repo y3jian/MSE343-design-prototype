@@ -1,4 +1,5 @@
-import { Karla_400Regular, Karla_500Medium, Karla_700Bold, useFonts } from '@expo-google-fonts/karla';
+import { HankenGrotesk_400Regular, HankenGrotesk_500Medium, HankenGrotesk_700Bold, useFonts } from '@expo-google-fonts/hanken-grotesk';
+import { Neuton_700Bold } from '@expo-google-fonts/neuton';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -7,7 +8,7 @@ import { StoreProvider } from '../state/store';
 import { C } from '../theme';
 
 export default function RootLayout() {
-  const [loaded] = useFonts({ Karla_400Regular, Karla_500Medium, Karla_700Bold });
+  const [loaded] = useFonts({ HankenGrotesk_400Regular, HankenGrotesk_500Medium, HankenGrotesk_700Bold, Neuton_700Bold });
   if (!loaded) return null;
 
   return (

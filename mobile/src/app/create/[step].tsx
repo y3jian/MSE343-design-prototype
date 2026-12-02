@@ -9,11 +9,11 @@ import { addDays, longDate, tripDays, useDerived, useStore, type TripDraft } fro
 import { C, F, R } from '../../theme';
 
 const STEPS = [
-  { slug: 'destination', label: 'Destination', title: 'Where are we heading?', lead: 'Start with a destination and dates. You can refine the details before publishing.' },
-  { slug: 'itinerary', label: 'Itinerary', title: 'Make a plan worth sharing', lead: 'Give your companions a simple outline of the day.' },
-  { slug: 'costs', label: 'Costs', title: 'A clear budget, no surprises', lead: 'Add the full group estimate. Your per-person share updates with group size.' },
-  { slug: 'participants', label: 'Group', title: 'Find your travel crew', lead: 'Set the group size and a deadline to confirm.' },
-  { slug: 'review', label: 'Review', title: 'One last look before you go live', lead: 'Check the details your fellow students will see.' },
+  { slug: 'destination', label: 'Destination', title: 'Where are you going?', lead: 'Pick a destination and dates. You can change the details before publishing.' },
+  { slug: 'itinerary', label: 'Itinerary', title: 'Plan the day', lead: 'Add the main stops so people know what to expect.' },
+  { slug: 'costs', label: 'Costs', title: 'Costs', lead: 'Enter the total for the whole group. Each person’s share updates as people join.' },
+  { slug: 'participants', label: 'Group', title: 'Group size', lead: 'Set how many people can come and when they need to confirm by.' },
+  { slug: 'review', label: 'Review', title: 'Review and publish', lead: 'This is what other students will see.' },
 ] as const;
 type Slug = (typeof STEPS)[number]['slug'];
 
@@ -269,7 +269,7 @@ function StepItinerary() {
         Add an activity
       </TextLink>
       <T muted size={14}>
-        Keep it flexible — final pickup details can be pinned in your trip chat.
+        Keep it flexible. You can pin pickup details in the trip chat later.
       </T>
     </Card>
   );
@@ -429,7 +429,7 @@ function StepReview({ onEdit }: { onEdit: (i: number) => void }) {
           {city} · {longDate(draft.departure)}
         </T>
       </ReviewBlock>
-      <ReviewBlock title="Your day together" onEdit={() => onEdit(1)}>
+      <ReviewBlock title="Plan for the day" onEdit={() => onEdit(1)}>
         <T muted>{named.map((a) => a.title).join(' → ')}</T>
       </ReviewBlock>
       <ReviewBlock title="Full group estimate" onEdit={() => onEdit(2)}>
@@ -449,7 +449,7 @@ function StepReview({ onEdit }: { onEdit: (i: number) => void }) {
         </T>
       </ReviewBlock>
       <View style={{ paddingTop: 12, borderTopWidth: 1, borderTopColor: C.lineSoft, gap: 2 }}>
-        <T bold>Ready for your campus community</T>
+        <T bold>Ready to publish</T>
         <T muted size={14}>
           Visible to verified university students. Your trip chat opens once companions confirm.
         </T>

@@ -12,12 +12,12 @@ function describe(n: Notice): { title: string; body?: string; action?: { label: 
     case 'cost-change':
       return {
         title: 'Lucas left your Laurentians cabin weekend',
-        body: 'As organizer: the $450 total would now be split 4 ways, so shares rise from $90 to $112.50. Your participants have been asked to accept the new share — or offer Lucas’s place to Jules on the waitlist to keep everyone at $90.',
+        body: 'As organizer: the $450 total would now be split 4 ways, so shares rise from $90 to $112.50. Everyone going has been asked to accept the new share. You can also offer Lucas’s place to Jules on the waitlist to keep everyone at $90.',
         action: { label: 'Resolve in Manage trip', to: '/organizer' },
         tone: 'warn',
       };
     case 'verified':
-      return { title: 'Your university email is verified', body: 'Welcome to the McGill travel community.' };
+      return { title: 'Your university email is verified', body: 'You can now join and organize trips.' };
     case 'joined':
       return {
         title: `You’re confirmed for ${trip?.title}`,
@@ -71,7 +71,7 @@ export default function Notifications() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.page }}>
-      <TabTitle title="Stay in the loop" eyebrow="Notifications" lead="Cost changes, confirmations and waitlist updates for every trip you’re part of." />
+      <TabTitle title="Notifications" lead="Cost changes, confirmations and waitlist updates for your trips." />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
         <Segmented
           options={[
@@ -97,7 +97,7 @@ export default function Notifications() {
           const d = describe(n);
           const stripe = d.tone === 'warn' ? C.warnText : d.tone === 'success' ? C.successText : C.line;
           return (
-            <View key={n.id} style={[s.item, !n.read && { backgroundColor: '#fffdf9', borderColor: C.line }]}>
+            <View key={n.id} style={[s.item, !n.read && { backgroundColor: '#ffffff', borderColor: C.line }]}>
               <View style={[s.stripe, { backgroundColor: n.read ? 'transparent' : stripe }]} />
               <Stack gap={6} style={{ flex: 1, padding: 14, paddingLeft: 16 }}>
                 <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>

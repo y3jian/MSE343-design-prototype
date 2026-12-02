@@ -14,7 +14,7 @@ export default function Messages() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.page }}>
-      <TabTitle title="Messages" lead="One trip. One thread. Everything your group needs, together." />
+      <TabTitle title="Messages" lead="Each trip has its own group chat." />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
         {threads.map((t) => {
           const sent = state.sent[t.id] ?? [];

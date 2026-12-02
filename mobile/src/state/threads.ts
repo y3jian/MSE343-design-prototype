@@ -43,11 +43,11 @@ export function useThreads(): Thread[] {
           ? [
               { who: `${orgFirst} · Organizer · 9:10`, text: `Hi everyone! Let’s meet at ${v.trip.meet.place} at ${v.trip.meet.time} so we can leave at ${v.trip.meet.leave}.` },
               { who: 'Noah · 9:12', text: 'Sounds great. I’ll bring a reusable water bottle and some snacks.' },
-              { who: 'Mei · 9:16', text: 'Perfect. Looking forward to exploring Old Quebec together.' },
+              { who: 'Mei · 9:16', text: 'Sounds good, see you there!' },
               { who: `${orgFirst} · Organizer · just now`, text: 'Welcome Sophia! The meeting point is pinned above.' },
             ]
           : [
-              { who: `${orgFirst} · Organizer · 9:10`, text: `Hi all! Meet at ${v.trip.meet.place} at ${v.trip.meet.time}. Bring layers — it gets cold.` },
+              { who: `${orgFirst} · Organizer · 9:10`, text: `Hi all! Meet at ${v.trip.meet.place} at ${v.trip.meet.time}. Bring layers, it gets cold.` },
               { who: `${orgFirst} · Organizer · just now`, text: 'Welcome Sophia! Glad you could join us.' },
             ],
       };
@@ -66,13 +66,13 @@ export function useThreads(): Thread[] {
     messages: [
       {
         who: 'Sophia · You · Organizer · 9:10',
-        text: 'Lucas has left the trip. Our total stays $450, which would be $112.50 each for the 4 of us. Please accept or decline the new share in the app — nothing changes until everyone has answered.',
+        text: 'Lucas has left the trip. Our total stays $450, which would be $112.50 each for the 4 of us. Please accept or decline the new share in the app. Nothing changes until everyone has answered.',
         mine: true,
       },
-      { who: 'Noah · 9:12', text: 'Accepted — still in!' },
-      { who: 'Amélie · 9:14', text: 'I need to check my budget for December — I’ll answer by tomorrow.' },
+      { who: 'Noah · 9:12', text: 'Accepted, still in!' },
+      { who: 'Amélie · 9:14', text: 'I need to check my budget for December. I’ll answer by tomorrow.' },
       { who: 'Mei · 9:16', text: 'Accepted too. The meeting point is pinned above.' },
-      ...(state.julesOffered ? [{ who: 'Jules · just now', text: 'Thanks for the spot! Happy to join — see you all on the 5th.' }] : []),
+      ...(state.julesOffered ? [{ who: 'Jules · just now', text: 'Thanks for the spot! Happy to join, see you all on the 5th.' }] : []),
     ],
   };
   return [...joined, cabin];

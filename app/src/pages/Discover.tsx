@@ -11,7 +11,7 @@ export function Polls() {
   return (
     <div className="page">
       <AppNav active="Messages" />
-      <PageHeading eyebrow="Messages / Polls · Coming soon" title="Decide together" lead="Date and destination polls will live right inside your trip chat." />
+      <PageHeading eyebrow="Messages / Polls · Coming soon" title="Polls" lead="Vote on dates and places inside your trip chat." />
       <section className="card" style={{ padding: 28 }}>
         <Status>Coming soon · Inside trip chat</Status>
         <p className="bold" style={{ fontSize: 30, lineHeight: 1.4 }}>
@@ -48,11 +48,11 @@ export function Reviews() {
   return (
     <div className="page">
       <AppNav active="My trips" />
-      <PageHeading eyebrow="My trips / Reviews · Coming soon" title="Good trips deserve good words" lead="Post-trip reviews are on the way." />
+      <PageHeading eyebrow="My trips / Reviews · Coming soon" title="Trip reviews" lead="Rate a trip after you get back." />
       <section className="card" style={{ padding: 28 }}>
         <Status>Coming soon · Available after a trip</Status>
         <p className="bold" style={{ fontSize: 34, lineHeight: 1.4 }}>
-          How was your adventure?
+          How was the trip?
         </p>
         <p className="lead">Post-trip review preview</p>
         <div className="stack gap-8" style={{ width: 'fit-content' }}>

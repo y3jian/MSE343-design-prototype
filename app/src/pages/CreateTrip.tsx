@@ -18,11 +18,11 @@ const STEPS = [
 type Slug = (typeof STEPS)[number]['slug'];
 
 const HEADINGS: Record<Slug, { eyebrow: string; title: string; lead: string }> = {
-  destination: { eyebrow: '', title: 'Where are we heading?', lead: 'Start with a destination and dates. You can refine the details before publishing.' },
-  itinerary: { eyebrow: '', title: 'Make a plan worth sharing', lead: 'Give your companions a simple outline of the day.' },
-  costs: { eyebrow: '', title: 'A clear budget, no surprises', lead: 'Add the full group estimate. Your per-person share updates with group size.' },
-  participants: { eyebrow: '', title: 'Find your travel crew', lead: 'Set the group size and a deadline to confirm.' },
-  review: { eyebrow: '', title: 'One last look before you go live', lead: 'Check the details your fellow students will see.' },
+  destination: { eyebrow: '', title: 'Where are you going?', lead: 'Pick a destination and dates. You can change the details before publishing.' },
+  itinerary: { eyebrow: '', title: 'Plan the day', lead: 'Add the main stops so people know what to expect.' },
+  costs: { eyebrow: '', title: 'Costs', lead: 'Enter the total for the whole group. Each person’s share updates as people join.' },
+  participants: { eyebrow: '', title: 'Group size', lead: 'Set how many people can come and when they need to confirm by.' },
+  review: { eyebrow: '', title: 'Review and publish', lead: 'This is what other students will see.' },
 };
 
 /* ---------- small field helpers bound to the draft ---------- */
@@ -414,7 +414,7 @@ function StepReview() {
           </p>
         )}
       </ReviewBlock>
-      <ReviewBlock title="Your day together" edit="/create/itinerary">
+      <ReviewBlock title="Plan for the day" edit="/create/itinerary">
         <p className="muted">{draft.activities.map((a) => a.title).filter(Boolean).join(' → ')}</p>
       </ReviewBlock>
       <ReviewBlock title="Full group estimate" edit="/create/costs">

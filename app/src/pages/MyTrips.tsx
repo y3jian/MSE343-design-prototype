@@ -11,8 +11,8 @@ import './MyTrips.css';
 type Tab = 'confirmed' | 'interested' | 'organizing' | 'declined';
 
 const TAB_INFO: Record<Tab, { title: string; lead: string }> = {
-  confirmed: { title: 'My trips', lead: 'Trips you’re going on — as a participant or as the organizer.' },
-  interested: { title: 'My trips', lead: 'Trips you saved or are waitlisted for. Saving never holds a place — only confirming does.' },
+  confirmed: { title: 'My trips', lead: 'Trips you’re going on, whether you joined or you’re organizing.' },
+  interested: { title: 'My trips', lead: 'Trips you saved or are waitlisted for. Saving doesn’t hold a place; only joining does.' },
   organizing: { title: 'Trips you organize', lead: 'Every trip you lead stays here: pending, confirmed, closed or still a draft.' },
   declined: { title: 'My trips', lead: 'Invitations you declined and trips you left. You’re not in their capacity or cost split.' },
 };
@@ -139,7 +139,7 @@ function CabinOrganizerCard() {
           <p style={{ fontSize: 16 }}>
             {cabinIncreaseResolved
               ? `${cabinConfirmed} people are going. The trip stays Pending until you finalize it.`
-              : 'You can finalize once everyone accepts — or offer the open place to Jules to keep everyone at $90.'}
+              : 'You can finalize once everyone accepts, or offer the open place to Jules to keep everyone at $90.'}
           </p>
         </div>
       )}
@@ -295,7 +295,7 @@ export function MyTripsOrganizing() {
           </Button>
         </div>
       )}
-      <p className="mt-context">Your role: organizer. Participants confirming their place does not confirm the trip — you decide when it goes ahead.</p>
+      <p className="mt-context">Your role: organizer. Participants confirming their place doesn’t confirm the trip. You decide when it goes ahead.</p>
       <div className="row gap-16 between wrap">
         <div className="mt-filters" role="tablist" aria-label="Filter by status">
           {FILTERS.map((f) => (
@@ -402,7 +402,7 @@ export function MyTripsDeclined() {
       </TripCardShell>
       <div className="row gap-12 wrap items-center">
         <p className="bold" style={{ fontSize: 18 }}>
-          Find your next adventure instead.
+          Looking for something else?
         </p>
         <Button to="/discover">Discover trips</Button>
       </div>

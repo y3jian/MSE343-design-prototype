@@ -50,11 +50,11 @@ function useThreads(): Thread[] {
           ? [
               { who: `${orgFirst} · Organizer · 9:10`, text: `Hi everyone! Let’s meet at ${v.trip.meet.place} at ${v.trip.meet.time} so we can leave at ${v.trip.meet.leave}.` },
               { who: 'Noah · 9:12', text: 'Sounds great. I’ll bring a reusable water bottle and some snacks.' },
-              { who: 'Mei · 9:16', text: 'Perfect. Looking forward to exploring Old Quebec together.' },
+              { who: 'Mei · 9:16', text: 'Sounds good, see you there!' },
               { who: `${orgFirst} · Organizer · just now`, text: 'Welcome Sophia! The meeting point is pinned above.' },
             ]
           : [
-              { who: `${orgFirst} · Organizer · 9:10`, text: `Hi all! Meet at ${v.trip.meet.place} at ${v.trip.meet.time}. Bring layers — it gets cold.` },
+              { who: `${orgFirst} · Organizer · 9:10`, text: `Hi all! Meet at ${v.trip.meet.place} at ${v.trip.meet.time}. Bring layers, it gets cold.` },
               { who: `${orgFirst} · Organizer · just now`, text: 'Welcome Sophia! Glad you could join us.' },
             ],
       };
@@ -72,11 +72,11 @@ function useThreads(): Thread[] {
       detailsTo: '/organizer/laurentians',
     },
     messages: [
-      { who: 'Sophia · You · Organizer · 9:10', text: 'Lucas has left the trip. Our total stays $450, which would be $112.50 each for the 4 of us. Please accept or decline the new share in the app — nothing changes until everyone has answered.', mine: true },
-      { who: 'Noah · 9:12', text: 'Accepted — still in!' },
-      { who: 'Amélie · 9:14', text: 'I need to check my budget for December — I’ll answer by tomorrow.' },
+      { who: 'Sophia · You · Organizer · 9:10', text: 'Lucas has left the trip. Our total stays $450, which would be $112.50 each for the 4 of us. Please accept or decline the new share in the app. Nothing changes until everyone has answered.', mine: true },
+      { who: 'Noah · 9:12', text: 'Accepted, still in!' },
+      { who: 'Amélie · 9:14', text: 'I need to check my budget for December. I’ll answer by tomorrow.' },
       { who: 'Mei · 9:16', text: 'Accepted too. The meeting point is pinned above.' },
-      ...(state.julesOffered ? [{ who: 'Jules · just now', text: 'Thanks for the spot! Happy to join — see you all on the 5th.' }] : []),
+      ...(state.julesOffered ? [{ who: 'Jules · just now', text: 'Thanks for the spot! Happy to join, see you all on the 5th.' }] : []),
     ],
   };
   return [...joined, cabin];
@@ -205,7 +205,7 @@ export function Messages() {
   return (
     <div className="page">
       <AppNav active="Messages" />
-      <PageHeading eyebrow="Messages" title={thread ? thread.title : 'Messages'} lead="One trip. One thread. Everything your group needs, together." />
+      <PageHeading eyebrow="Messages" title={thread ? thread.title : 'Messages'} lead="Each trip has its own group chat." />
       <div className="row items-start gap-20 responsive-row">
         <Threads threads={threads} active={id} />
         {body}
@@ -221,12 +221,12 @@ function describe(n: Notice): { title: string; body?: string; action?: { label: 
     case 'cost-change':
       return {
         title: 'Lucas left your Laurentians cabin weekend',
-        body: 'As organizer: the $450 total would now be split 4 ways, so shares rise from $90 to $112.50. Your participants have been asked to accept the new share — or offer Lucas’s place to Jules on the waitlist to keep everyone at $90.',
+        body: 'As organizer: the $450 total would now be split 4 ways, so shares rise from $90 to $112.50. Everyone going has been asked to accept the new share. You can also offer Lucas’s place to Jules on the waitlist to keep everyone at $90.',
         action: { label: 'Resolve in Manage trip', to: '/organizer/laurentians' },
         tone: 'warn',
       };
     case 'verified':
-      return { title: 'Your university email is verified', body: 'Welcome to the McGill travel community.' };
+      return { title: 'Your university email is verified', body: 'You can now join and organize trips.' };
     case 'joined':
       return { title: `You’re confirmed for ${trip?.title}`, body: 'The organizer has been notified and the trip chat is open.', action: { label: 'Open trip chat', to: `/messages/${trip?.id}` }, tone: 'success' };
     case 'left':
@@ -259,7 +259,7 @@ export function Notifications() {
   return (
     <div className="page">
       <AppNav active="Notifications" />
-      <PageHeading eyebrow="Notifications" title="Stay in the loop" lead="Cost changes, confirmations and waitlist updates for every trip you’re part of." />
+      <PageHeading eyebrow="Notifications" title="Notifications" lead="Cost changes, confirmations and waitlist updates for your trips." />
       <section className="card" style={{ padding: 28 }}>
         <div className="row between gap-16 wrap">
           <div className="mt-filters" role="tablist" aria-label="Notification filter">

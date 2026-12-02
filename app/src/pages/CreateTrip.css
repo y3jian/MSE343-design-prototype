@@ -21,4 +21,4 @@
 
 @media (max-width: 900px) { .wizard-progress { flex-wrap: wrap; gap: 8px; } .wizard-progress li { flex: 1 1 30%; } }
 
-.wizard-step.locked { color: #a39a8c; background: rgba(255, 255, 255, 0.5); cursor: not-allowed; }
+.wizard-step.locked { color: #9a9ea8; background: rgba(255, 255, 255, 0.5); cursor: not-allowed; }

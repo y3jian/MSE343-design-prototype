@@ -36,7 +36,7 @@ export default function Login() {
               Mont-Tremblant, 110 km from campus.
             </T>
             <T size={15} color="rgba(255,255,255,0.9)">
-              Six McGill students are going on Nov 28 — find the trip that fits your term.
+              Six McGill students are going on Nov 28. Find a trip that fits your schedule.
             </T>
           </Stack>
         </View>

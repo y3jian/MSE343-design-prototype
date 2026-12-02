@@ -12,8 +12,8 @@ import { C, R, shadow, type Tone } from '../../theme';
 type Tab = 'confirmed' | 'interested' | 'organizing' | 'declined';
 
 const LEADS: Record<Tab, string> = {
-  confirmed: 'Trips you’re going on — as a participant or as the organizer.',
-  interested: 'Saved or waitlisted. Saving never holds a place — only confirming does.',
+  confirmed: 'Trips you’re going on, whether you joined or you’re organizing.',
+  interested: 'Saved or waitlisted. Saving doesn’t hold a place; only joining does.',
   organizing: 'Every trip you lead stays here: pending, confirmed, closed or still a draft.',
   declined: 'Invitations you declined and trips you left. You’re not in their capacity or cost split.',
 };
@@ -90,7 +90,7 @@ function CabinOrganizerCard() {
         : {
             tone: 'warn',
             title: `Lucas left · ${waiting} still to accept the new $112.50 share`,
-            body: 'You can finalize once everyone accepts — or offer the open place to Jules to keep everyone at $90.',
+            body: 'You can finalize once everyone accepts, or offer the open place to Jules to keep everyone at $90.',
           }
       : st === 'confirmed'
         ? { tone: 'success', body: 'You finalized this trip. It also appears under Going with your organizer role.' }
@@ -273,7 +273,7 @@ function Organizing() {
         </Banner>
       )}
       <T muted size={14}>
-        Your role: organizer. Participants confirming their place does not confirm the trip — you decide when it goes ahead.
+        Your role: organizer. Participants confirming their place doesn’t confirm the trip. You decide when it goes ahead.
       </T>
       <ChipScroller>
         {FILTERS.map((f) => (
@@ -362,7 +362,7 @@ function Declined() {
         </T>
         <T size={15}>You declined this invitation, so you’re not included in the group’s capacity or cost split.</T>
       </TripShell>
-      <Button onPress={() => go('/discover')}>Find your next adventure</Button>
+      <Button onPress={() => go('/discover')}>Discover trips</Button>
     </>
   );
 }

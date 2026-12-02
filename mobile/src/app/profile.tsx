@@ -49,7 +49,7 @@ export default function ProfileSetup() {
       <Screen header={<Header title={onboarding ? 'Profile setup' : 'Your profile'} />}>
         <PageTitle
           title={onboarding ? 'Tell us a little about you' : 'Your profile'}
-          lead={onboarding ? 'Find students with the same schedule, budget and sense of adventure.' : 'This is what other students see when you join or organize a trip.'}
+          lead={onboarding ? 'Add a few details so other students know who they’re travelling with.' : 'This is what other students see when you join or organize a trip.'}
         />
 
         {/* Live preview of what companions see */}

@@ -108,7 +108,7 @@ export default function PersonProfile() {
               tap();
               go(`/trip/${t.id}`);
             }}
-            style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 12, backgroundColor: pressed ? '#ece5d9' : C.subtle }]}
+            style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 12, backgroundColor: pressed ? '#eceef3' : C.subtle }]}
           >
             <Stack gap={1} style={{ flex: 1 }}>
               <T bold>{t.title}</T>

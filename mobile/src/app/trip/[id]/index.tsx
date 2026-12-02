@@ -219,7 +219,7 @@ export default function TripPage() {
                     Not included
                   </T>
                   <T muted size={15}>
-                    {trip.excluded}. No payment is collected in TravelBuddy — the group settles costs directly.
+                    {trip.excluded}. TravelBuddy doesn’t collect payment. The group settles costs directly.
                   </T>
                 </Stack>
               </Stack>
@@ -279,7 +279,7 @@ export default function TripPage() {
                 time={trip.meet.time}
                 accent
                 title={`Meet at ${trip.meet.place}`}
-                note={isGoing ? `Look for ${first(organizer)} — the group leaves at ${trip.meet.leave}.` : `Public meeting spot · the group leaves at ${trip.meet.leave}.`}
+                note={isGoing ? `Look for ${first(organizer)}. The group leaves at ${trip.meet.leave}.` : `Public meeting spot · the group leaves at ${trip.meet.leave}.`}
               />
               {trip.itinerary.map((st) => (
                 <Stop key={st.time} time={st.time} title={st.what} />
@@ -489,7 +489,7 @@ function JoinSheet({ open, view, onClose, onConfirm }: { open: boolean; view: Tr
         Confirm & join
       </Button>
       <Button variant="neutral" block onPress={close}>
-        Not yet — back to trip details
+        Not yet, back to trip details
       </Button>
     </Sheet>
   );

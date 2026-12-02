@@ -2,7 +2,7 @@
 .login { display: flex; min-height: 100vh; background: linear-gradient(90deg, var(--page-from), var(--page-to)); }
 .login-hero { position: relative; width: 50%; max-width: 720px; flex: none; overflow: hidden; }
 .login-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.login-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 14, 8, 0) 45%, rgba(20, 14, 8, 0.75) 100%); }
+.login-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15, 15, 25, 0) 45%, rgba(15, 15, 25, 0.75) 100%); }
 .login-hero-caption {
   position: absolute; z-index: 1; left: 40px; right: 40px; bottom: 40px; margin: 0; color: #fff;
   display: flex; flex-direction: column; gap: 6px; font-size: 18px; line-height: 1.4; text-wrap: balance;
@@ -22,7 +22,7 @@
 .login-check.on { background: var(--ink); }
 .login-submit {
   height: 56px; width: 100%; border: 0; border-radius: var(--radius-lg); background: var(--ink); color: #fff;
-  font-weight: 700; font-size: 24px; cursor: pointer; filter: drop-shadow(0 10px 12px rgba(41, 30, 18, 0.07));
+  font-weight: 700; font-size: 24px; cursor: pointer; filter: drop-shadow(0 10px 12px rgba(20, 20, 30, 0.07));
 }
 .login-submit:hover { background: var(--accent-hover); }
 .login-signup { font-size: 20px; text-align: center; width: 100%; display: block; }
@@ -49,7 +49,7 @@
   flex: 1 1 0; min-height: 48px; border: 0; border-radius: 9px; background: transparent; cursor: pointer;
   font-family: var(--font-ui); font-size: 16px; font-weight: 700; color: var(--muted);
 }
-.segmented-option.on { background: #fff; color: var(--ink); box-shadow: 0 2px 8px -4px rgba(41, 30, 18, 0.3); }
+.segmented-option.on { background: #fff; color: var(--ink); box-shadow: 0 2px 8px -4px rgba(20, 20, 30, 0.3); }
 .profile-pic { position: relative; width: 71px; height: 72px; flex: none; }
 .profile-pic img { width: 71px; height: 72px; }
 .profile-pic-check { position: absolute; left: 54px; top: 48px; width: 24px; height: 24px; border-radius: 12px; background: var(--success-text); }

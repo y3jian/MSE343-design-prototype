@@ -156,7 +156,7 @@ export const TRIPS: Trip[] = [
     transport: { title: 'Agreed carpool', detail: 'Amélie drives · $160 fuel & parking, split by everyone going' },
     goodToKnow: [
       'Mid-November is around 0–5 °C: bring a warm layer and comfortable walking shoes.',
-      'Bring your student ID — several museums in Old Quebec give student discounts.',
+      'Bring your student ID. Several museums in Old Quebec give student discounts.',
       'Lunch for $30 is realistic at a bistro; the market is cheaper.',
     ],
     tone: 'linear-gradient(135deg, #1e3a5f, #3b6b8f)',
@@ -196,7 +196,7 @@ export const TRIPS: Trip[] = [
     ],
     transport: { title: 'Rental car', detail: 'Chloé drives · $220 rental & fuel, split by everyone going' },
     goodToKnow: [
-      'The village is hilly — wear shoes you can walk in all day.',
+      'The village is hilly, so wear shoes you can walk in all day.',
       'Most shops take cards, but bring a little cash for the market.',
       "It's noticeably colder than Montreal: pack a hat and gloves.",
     ],
@@ -238,7 +238,7 @@ export const TRIPS: Trip[] = [
     transport: { title: 'Public transit', detail: 'exo train + local bus · about $25 return each' },
     goodToKnow: [
       'The trail is about 3 hours return with some steep, icy sections in November.',
-      "Pack water and the picnic — there's no café at the summit.",
+      "Pack water and the picnic. There's no café at the summit.",
       'Bring your student card for the reduced park entry.',
     ],
     tone: 'linear-gradient(135deg, #5b3a1e, #a0703b)',
@@ -279,7 +279,7 @@ export const TRIPS: Trip[] = [
     transport: { title: 'Rented minivan', detail: 'Mei drives · $270 van rental & fuel, split by everyone going' },
     goodToKnow: [
       'The gondola is included; ski lift tickets are not.',
-      'Late November can be −5 °C at the summit — dress in layers.',
+      'Late November can be −5 °C at the summit, so dress in layers.',
       'Prices in the village are resort prices; the food allowance covers one meal.',
     ],
     tone: 'linear-gradient(135deg, #23315c, #5a6fb0)',

@@ -29,7 +29,7 @@ export function Login() {
         <img src={tremblant} alt="Mont-Tremblant village in winter" />
         <p className="login-hero-caption">
           <strong>Mont-Tremblant, 110 km from campus.</strong>
-          <span>Six McGill students are going on Nov 28 — find the trip that fits your term.</span>
+          <span>Six McGill students are going on Nov 28. Find a trip that fits your schedule.</span>
         </p>
       </div>
       <div className="login-panel">
@@ -86,7 +86,7 @@ export function SignUp() {
   return (
     <div className="page">
       <Brand />
-      <PageHeading eyebrow="Sign up · Step 1 of 3 · Create account" title="Join your campus community" lead="A university email is your ticket to trusted travel companions." />
+      <PageHeading eyebrow="Sign up · Step 1 of 3 · Create account" title="Create your account" lead="Sign up with your McGill email so other students know you’re a student too." />
       <div className="row items-start gap-20 responsive-row">
         <form
           className="card"
@@ -96,7 +96,7 @@ export function SignUp() {
             navigate('/signup/code-sent');
           }}
         >
-          <h2 className="h2">Your next adventure starts here</h2>
+          <h2 className="h2">Plan trips with other McGill students</h2>
           <label className="field">
             <span className="label">University email</span>
             <input className="input" type="email" defaultValue={EMAIL} />
@@ -228,7 +228,7 @@ export function EmailVerified() {
   return (
     <div className="page">
       <Brand />
-      <PageHeading eyebrow="Sign up · Step 3 of 3 · Done" title="You’re verified, Sophia" lead="Your McGill University email is confirmed. Let’s make this trip yours." />
+      <PageHeading eyebrow="Sign up · Step 3 of 3 · Done" title="You’re verified, Sophia" lead="Your McGill email is confirmed. Next, set up your profile." />
       <section className="card">
         <Status>Verified university student</Status>
         <p className="bold" style={{ fontSize: 36, lineHeight: 1.4 }}>
@@ -283,7 +283,7 @@ export function ProfileSetup() {
       {onboarding ? <AppNav active="Home" /> : <AppNav />}
       <PageHeading
         title={onboarding ? 'Tell us a little about you' : 'Your profile'}
-        lead={onboarding ? 'Find students with the same schedule, budget and sense of adventure.' : 'This is what other students see when you join or organize a trip.'}
+        lead={onboarding ? 'Add a few details so other students know who they’re travelling with.' : 'This is what other students see when you join or organize a trip.'}
       />
       <div className="row items-start gap-20 responsive-row">
         <form
