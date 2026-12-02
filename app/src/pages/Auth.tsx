@@ -280,7 +280,7 @@ export function ProfileSetup() {
 
   return (
     <div className="page">
-      {onboarding ? <AppNav active="Find trips" /> : <AppNav />}
+      {onboarding ? <AppNav active="Home" /> : <AppNav />}
       <PageHeading
         title={onboarding ? 'Tell us a little about you' : 'Your profile'}
         lead={onboarding ? 'Find students with the same schedule, budget and sense of adventure.' : 'This is what other students see when you join or organize a trip.'}

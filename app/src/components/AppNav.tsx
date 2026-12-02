@@ -5,7 +5,7 @@ import { Avatar, Brand } from './ui';
 
 /** Figma: "Application navigation" — brand, five pill links, account context. */
 const LINKS: { label: string; short?: string; icon: IconName; to: string; match: string[] }[] = [
-  { label: 'Find trips', short: 'Find', icon: 'search', to: '/home', match: ['/home', '/search', '/create', '/people'] },
+  { label: 'Home', icon: 'home', to: '/home', match: ['/home', '/search', '/create', '/people'] },
   { label: 'Discover', icon: 'compass', to: '/discover', match: ['/discover'] },
   { label: 'My trips', short: 'Trips', icon: 'briefcase', to: '/my-trips', match: ['/my-trips', '/organizer', '/reviews'] },
   { label: 'Messages', icon: 'message', to: '/messages', match: ['/messages', '/polls'] },

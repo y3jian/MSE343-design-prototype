@@ -98,7 +98,7 @@ export function Home() {
 
   return (
     <div className="page">
-      <AppNav active="Find trips" />
+      <AppNav active="Home" />
       {/* Photo-led welcome: a real day trip from McGill, with search sitting on the image */}
       <section className="home-hero" aria-labelledby="greeting">
         <img src={tripPhoto('laurentians-day')} alt="" className="home-hero-img" />

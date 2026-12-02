@@ -94,8 +94,8 @@ export function SearchResults() {
 
   return (
     <div className="page">
-      <AppNav active="Find trips" />
-      <PageHeading eyebrow="Find trips / Results" title={empty ? 'No trips match just yet' : 'A little closer to your next adventure'} lead={empty ? 'Try loosening one filter, or organize the trip you wish existed.' : 'Trips that match your dates, budget and travel style.'} />
+      <AppNav active="Home" />
+      <PageHeading eyebrow="Home / Search results" title={empty ? 'No trips match just yet' : 'A little closer to your next adventure'} lead={empty ? 'Try loosening one filter, or organize the trip you wish existed.' : 'Trips that match your dates, budget and travel style.'} />
       <div className="stack gap-24">
         <SearchForm key={params.toString()} initial={c} compact />
 

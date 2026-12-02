@@ -114,7 +114,7 @@ export function TripPage() {
 
   return (
     <div className="page td-page" style={{ gap: 24 }}>
-      <AppNav active="Find trips" />
+      <AppNav active="Home" />
 
       <Hero
         view={view}
@@ -135,7 +135,7 @@ export function TripPage() {
             <nav aria-label="Breadcrumb" className="crumbs crumbs-on-photo">
               <ol>
                 <li>
-                  <Link to="/home">Find trips</Link>
+                  <Link to="/home">Home</Link>
                 </li>
                 <li>
                   <span aria-current="page">{trip.city}</span>
@@ -620,12 +620,12 @@ export function PersonProfile() {
 
   return (
     <div className="page">
-      <AppNav active="Find trips" />
+      <AppNav active="Home" />
       <div className="stack gap-12">
         <button type="button" className="link" onClick={() => navigate(-1)}>
           <Icon name="arrowLeft" size={16} /> Back
         </button>
-        <PageHeading eyebrow="Find trips / Companion profile" title={`Meet ${first(p)}`} lead="Get to know the student behind your next adventure." />
+        <PageHeading eyebrow="Home / Companion profile" title={`Meet ${first(p)}`} lead="Get to know the student behind your next adventure." />
       </div>
       <div className="row items-start gap-20 responsive-row">
         <section className="card" style={{ width: 820, padding: 28 }}>

@@ -55,7 +55,7 @@ export function Brand() {
 
 /* ---------- Page heading: breadcrumb trail (or sign-up step) · title · lead ---------- */
 const CRUMB_LINKS: Record<string, string> = {
-  'Find trips': '/home',
+  Home: '/home',
   'My trips': '/my-trips',
   Organizing: '/my-trips/organizing',
   'Manage trip': '/organizer/laurentians',
