@@ -54,7 +54,7 @@ export function TripCard({ view, budget = ME.budgetMax, showDistance, sameDate }
       </div>
       <div className="trip-card-foot">
         <div>
-          <p className="bold" style={{ fontSize: 24 }}>
+          <p className="bold trip-card-price" style={{ fontSize: 24 }}>
             CAD ${perPerson}
             <span className="muted" style={{ fontSize: 15, fontWeight: 400 }}>
               {' '}
@@ -66,7 +66,7 @@ export function TripCard({ view, budget = ME.budgetMax, showDistance, sameDate }
           </p>
         </div>
         <span className="trip-card-cta" aria-hidden="true">
-          View trip →
+          View trip <span className="arrow">→</span>
         </span>
       </div>
       </div>

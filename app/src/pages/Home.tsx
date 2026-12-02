@@ -5,7 +5,13 @@ import { StatusTag, TripCard, TripMedia } from '../components/TripCard';
 import { Button } from '../components/ui';
 import { ME, tripPhoto } from '../data/trips';
 import { useDerived, useStore, useTrips } from '../state/store';
+import heroImg from '../assets/login-hero.jpg';
 import './Home.css';
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
 
 export const DURATIONS = ['Day trip', 'Weekend', '1 week+'] as const;
 export const EXPERIENCES = ['Culture', 'Outdoors', 'Food', 'Adventure', 'Nature'] as const;
@@ -99,13 +105,18 @@ export function Home() {
   return (
     <div className="page">
       <AppNav active="Find trips" />
-      <header className="stack gap-8">
-        <h1 className="h-display">Good morning, Sophia</h1>
-        <p className="lead">Find students heading the same way, or start a trip of your own.</p>
-      </header>
-
-      <section className="stack gap-16" aria-labelledby="where-to">
-        <h2 id="where-to" className="h3">
+      <section className="home-hero" aria-labelledby="where-to">
+        <img className="home-hero-bg" src={heroImg} alt="" />
+        <div className="home-hero-copy">
+          <p className="home-hero-eyebrow">✈ {trips.length} student trips leaving from Montreal</p>
+          <h1 className="h-display">
+            {greeting()}, Sophia.
+            <br />
+            <span className="home-hero-accent">Where to next?</span>
+          </h1>
+          <p className="lead">Find students heading the same way, split the cost, or start a trip of your own.</p>
+        </div>
+        <h2 id="where-to" className="sr-only">
           Where to?
         </h2>
         <SearchForm initial={{ q: '', date: '', budget: ME.budgetMax, duration: '', exp: '' }} />
