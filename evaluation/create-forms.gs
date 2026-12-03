@@ -79,7 +79,7 @@ function createParticipantForm_(sheet) {
     if (i > 0) form.addPageBreakItem().setTitle(task);
     form.addScaleItem()
       .setTitle('Overall, how easy or difficult was this task?')
-      .setBounds(1, 7)
+      .setBounds(1, 5)
       .setLabels('Very difficult', 'Very easy')
       .setRequired(true);
     form.addScaleItem()
@@ -158,150 +158,220 @@ function createObserverForm_(sheet) {
 
 /* ------------------------------------------------------------------ */
 /* Heuristic evaluation workbook (for the evaluators)                  */
-/* Run: select createHeuristicForm → Run. One response per task.       */
+/* Each evaluator does 2 tasks. Section "Task 1" lets them pick one of */
+/* 6 tasks and branches to that task's tailored questions; "Task 2"    */
+/* does the same. Run: select createHeuristicForm → Run.               */
 /* ------------------------------------------------------------------ */
 
+const HEURISTIC_NAMES = [
+  'Visibility of system status',
+  'Match between system and real world',
+  'User control and freedom',
+  'Consistency and standards',
+  'Error prevention',
+  'Recognition rather than recall',
+  'Flexibility and efficiency of use',
+  'Aesthetic and minimalist design',
+  'Help users recognize, diagnose and recover from errors',
+  'Help and documentation',
+];
+
+// One tailored statement per heuristic (same order as HEURISTIC_NAMES).
 const HE_TASKS = [
-  'Task 1: Search for a trip in Quebec City (Nov 14, max budget $120, day trip, interest: food)',
-  'Task 2: Organize a new trip (create a trip to Mont-Tremblant, customize itinerary, cost and participants, then confirm)',
-  'Task 3: Find and join a trip (day trip under $150 this month, open Quebec City, check who is going and your share, then join)',
-  'Task 4: Handle a full trip (try to join Mont-Saint-Hilaire, join the waitlist, then leave it)',
-  'Task 5: Use Discover (open a trip story, check itinerary and budget, tap a tag, filter similar trips, then "Find trips to" that place)',
-  'Task 6: Talk to the group (find the chat for a trip you joined and send a message)',
+  {
+    title: 'Search for a trip in Quebec City',
+    steps: 'Search for a trip to Quebec City on Nov 14, max budget $120, day trip, interest: food.',
+    checks: [
+      'After searching, it was clear how many trips matched and which filters were applied.',
+      'Filter names (duration, experience, budget) used words I understood.',
+      'I could change or clear a filter without starting over.',
+      'Filters and trip cards looked and worked the same on every screen.',
+      'The app stopped me from entering an invalid date or budget.',
+      'My date, budget and interest stayed visible on the results page.',
+      'My budget was prefilled, which saved me steps.',
+      'Trip cards showed the key info (price, date, spots left) without clutter.',
+      'If nothing matched, the app explained why and suggested what to change.',
+      'I understood what the per-person estimate includes without outside help.',
+    ],
+  },
+  {
+    title: 'Organize a new trip',
+    steps: 'Create a trip to Mont-Tremblant: customize the itinerary, cost and participants, then confirm.',
+    checks: [
+      'It was clear which step I was on and how many steps were left.',
+      'Terms like "group total", "min/max participants" and "per-person share" were clear.',
+      'I could go back to an earlier step without losing what I entered.',
+      'Steps, buttons and fields looked consistent throughout.',
+      'The app prevented invalid input (e.g. past dates, min larger than max, negative cost).',
+      'I could review all details before publishing without remembering earlier steps.',
+      'Adding itinerary items and costs was quick.',
+      'Each step showed only what was needed for that step.',
+      'When something was missing or wrong, the message said what and how to fix it.',
+      'It was clear how the per-person cost is calculated.',
+    ],
+  },
+  {
+    title: 'Find and join a trip',
+    steps: 'Search for a day trip under $150 this month, open Quebec City, check who is going and what your share is, then join it.',
+    checks: [
+      'After joining, it was clear I was in (confirmation, My trips, chat unlocked).',
+      'The cost breakdown used clear, familiar terms.',
+      'I could leave the trip afterwards if I changed my mind.',
+      'The Join button looked and behaved like other main buttons.',
+      'I saw my share and was asked to confirm before joining.',
+      'Who is going and my share were visible without hunting for them.',
+      'Getting from search to joining took few steps.',
+      'The trip page was easy to scan; the important info stood out.',
+      'Any problem while joining was clearly explained.',
+      'The rule for how my share changes when people join or leave was explained.',
+    ],
+  },
+  {
+    title: 'Handle a full trip',
+    steps: 'Try to join Mont-Saint-Hilaire, join the waitlist, then leave it.',
+    checks: [
+      'It was clear the trip was full and how many people were ahead of me.',
+      '"Waitlist" and related labels were clear.',
+      'Leaving the waitlist was easy to find and do.',
+      'The waitlist button and status matched other statuses in the app.',
+      'I could not accidentally "join" a full trip as if there was a spot.',
+      'My waitlist status was visible on the trip page and in My trips.',
+      'Joining and leaving the waitlist took only one or two taps.',
+      'The full-trip status was shown clearly without clutter.',
+      'The app explained what happens if a spot opens up.',
+      'I understood how the waitlist works without needing help.',
+    ],
+  },
+  {
+    title: 'Use Discover',
+    steps: 'Open a trip story, look at the itinerary and budget, tap a tag, filter the similar trips, then use "Find trips to" that place.',
+    checks: [
+      'It was clear what happened when I tapped a tag.',
+      'Story labels (itinerary, budget, tags) used familiar words.',
+      'I could close the tag view or go back to the feed easily.',
+      'Stories behaved like familiar social apps (like, save, swipe photos).',
+      'It was hard to like, share or comment by accident.',
+      'The tag or place I picked stayed visible while filtering.',
+      '"Find trips to" took me straight to relevant search results.',
+      'The feed was engaging but not cluttered.',
+      'If no similar trips matched my filters, the app told me what to change.',
+      'It was clear what Discover is for and how it connects to joining trips.',
+    ],
+  },
+  {
+    title: 'Talk to the group',
+    steps: 'Find the chat for a trip you joined and send a message.',
+    checks: [
+      'It was clear that my message was sent.',
+      'Chat labels and icons were familiar.',
+      'I could get back to the trip or to other chats easily.',
+      'The chat looked and worked like other messaging apps.',
+      'It was clear which trip\'s chat I was in, so I would not message the wrong group.',
+      'Trip details (date, meeting point) were easy to see from the chat.',
+      'Finding the chat for a joined trip was quick.',
+      'The chat screen had no unnecessary elements.',
+      'If a chat was locked or a message failed, the reason was explained.',
+      'It was clear why some chats are locked until you join.',
+    ],
+  },
 ];
 
-// [name, short description, checklist questions]
-const HEURISTICS = [
-  ['Visibility of system status',
-   'Users should always know what is happening, with timely feedback after each action.',
-   ['It was always clear which screen / step I was on.',
-    'The app gave quick, clear feedback after my actions (e.g. join, leave, send, save).',
-    'The state of the trip was clear (spots left, full, waitlisted, joined, finalized).',
-    'I could tell when something was loading or had been saved.']],
-  ['Match between system and the real world',
-   'The app should use words and concepts students already know, in a natural order.',
-   ['The wording was familiar (no jargon or unclear terms).',
-    'Icons and controls worked the way I expected from other apps.',
-    'Costs, dates, times and places were shown the way I would expect.',
-    'Information appeared in a logical order for planning a trip.']],
-  ['User control and freedom',
-   'Users need an easy way out of actions they started by mistake.',
-   ['I could go back a step without losing what I entered.',
-    'It was easy to find how to exit or cancel.',
-    'I could undo or reverse an action (e.g. leave a trip, leave a waitlist).',
-    'I never felt stuck or trapped in a flow.']],
-  ['Consistency and standards',
-   'The same words, visuals and actions should mean the same thing everywhere.',
-   ['Buttons, labels and colours meant the same thing on every screen.',
-    'The app followed common conventions from other travel or social apps.',
-    'Similar actions looked and behaved the same way.',
-    'Web and mobile felt like the same app (if you used both).']],
-  ['Error prevention',
-   'The design should stop mistakes before they happen.',
-   ['The app stopped me from entering invalid values (dates, costs, group size).',
-    'I was warned or asked to confirm before risky or costly actions.',
-    'It was hard to pick the wrong trip or option by accident.',
-    'Unavailable options were clearly disabled or explained.']],
-  ['Recognition rather than recall',
-   'Users should not have to remember information from one screen to the next.',
-   ['My search filters and budget were kept as I moved between screens.',
-    'The key info I needed (cost, date, who is going) stayed visible.',
-    'Options were visible instead of hidden or needing to be remembered.',
-    'Help or hints appeared where I needed them.']],
-  ['Flexibility and efficiency of use',
-   'The app should work for new users and offer shortcuts for frequent ones.',
-   ['There were shortcuts for common actions (prefilled search, quick filters, "Find trips to").',
-    'I could complete the task in few steps.',
-    'Content felt personalized to me (budget, interests).',
-    'Touch gestures or keyboard use worked where expected.']],
-  ['Aesthetic and minimalist design',
-   'Screens should show only what is relevant, so the important things stand out.',
-   ['Screens focused on what I needed for this task.',
-    'There was no distracting or unnecessary content.',
-    'The most important info (cost, date, spots) stood out.',
-    'The layout was easy to scan.']],
-  ['Help users recognize, diagnose and recover from errors',
-   'Error messages should be in plain language, say what went wrong and suggest a fix.',
-   ['Error or blocked messages were easy to notice.',
-    'Messages explained in plain language what went wrong.',
-    'Messages told me how to fix the problem or what to do next.',
-    'I could recover from errors without starting over.']],
-  ['Help and documentation',
-   'Ideally no explanation is needed, but help should be easy to find when it is.',
-   ['I did not need extra help to complete the task.',
-    'When I was unsure, help or explanations were easy to find.',
-    'Help appeared in context, at the moment I needed it.',
-    'The cost-splitting rule was explained where I committed to a trip.']],
-];
+function addTaskSection_(form, round, task, idx) {
+  const page = form.addPageBreakItem()
+    .setTitle(`Task ${round}: ${idx + 1}. ${task.title}`)
+    .setHelpText(`Task: ${task.steps}\n\nDo the task first, then answer the questions below.`);
 
-function createHeuristicForm() {
-  const form = FormApp.create('TravelBuddy – Heuristic evaluation workbook');
-  form.setDescription(
-    'MSE 343 Group 17. Based on Jakob Nielsen\'s 10 usability heuristics ' +
-    '(nngroup.com/articles/ten-usability-heuristics).\n\n' +
-    'Do one task, then fill in this form for that task. Submit a new response for each task.\n' +
-    'For each heuristic: answer the checklist, list any issues you found, rate the worst one, and suggest a fix.\n\n' +
-    'Severity: 0 = not a problem, 1 = cosmetic, 2 = minor, 3 = major, 4 = catastrophe (must fix).'
-  );
-  form.setCollectEmail(false);
-  form.setProgressBar(true);
-
-  // Header: Evaluator / Date / Product / Task
-  form.addTextItem().setTitle('Evaluator ID').setHelpText('E1, E2, ... No names.').setRequired(true);
-  form.addDateItem().setTitle('Date').setRequired(true);
-  form.addMultipleChoiceItem()
-    .setTitle('Product')
-    .setChoiceValues(['TravelBuddy web app', 'TravelBuddy mobile app'])
-    .setRequired(true);
-  form.addMultipleChoiceItem()
-    .setTitle('Which task did you do?')
-    .setChoiceValues(HE_TASKS)
-    .setRequired(true);
-
-  // About the task (same for every task)
-  form.addPageBreakItem().setTitle('About this task');
   form.addMultipleChoiceItem()
     .setTitle('Did you complete the task?')
     .setChoiceValues(['Yes, easily', 'Yes, with some difficulty', 'Only partly', 'No, I gave up'])
     .setRequired(true);
   form.addScaleItem()
     .setTitle('Overall, how easy was this task?')
-    .setBounds(1, 7).setLabels('Very difficult', 'Very easy').setRequired(true);
+    .setBounds(1, 5).setLabels('Very difficult', 'Very easy').setRequired(true);
   form.addScaleItem()
     .setTitle('How confident are you that you completed it correctly?')
     .setBounds(1, 5).setLabels('Not confident', 'Very confident').setRequired(true);
   form.addTextItem()
     .setTitle('About how long did the task take? (minutes)')
     .setValidation(FormApp.createTextValidation().requireNumberGreaterThanOrEqualTo(0).build());
-  form.addParagraphTextItem().setTitle('Where did you hesitate or get stuck, if anywhere?');
 
-  // 10 heuristics, same questions for every task
-  HEURISTICS.forEach(([name, desc, checks], i) => {
-    form.addPageBreakItem().setTitle(`${i + 1}. ${name}`).setHelpText(desc);
-    form.addGridItem()
-      .setTitle('For this task, how much do you agree?')
-      .setRows(checks)
-      .setColumns(['Yes', 'Partly', 'No', 'N/A'])
-      .setRequired(true);
-    form.addParagraphTextItem()
-      .setTitle('Issues')
-      .setHelpText('One per line: which screen, and what goes wrong. Leave blank if none.');
-    form.addMultipleChoiceItem()
-      .setTitle('Severity of the worst issue')
-      .setChoiceValues(['0 – No issue', '1 – Cosmetic', '2 – Minor', '3 – Major', '4 – Catastrophe'])
-      .setRequired(true);
-    form.addParagraphTextItem()
-      .setTitle('Recommendations')
-      .setHelpText('How would you fix each issue?');
-  });
+  form.addGridItem()
+    .setTitle('Heuristic checklist: how much do you agree?')
+    .setHelpText('Each statement checks one of Nielsen\'s 10 heuristics for this task.')
+    .setRows(task.checks.map((c, i) => `H${i + 1} ${HEURISTIC_NAMES[i]}: ${c}`))
+    .setColumns(['Yes', 'Partly', 'No', 'N/A'])
+    .setRequired(true);
 
-  // Wrap-up
-  form.addPageBreakItem().setTitle('Overall');
-  form.addParagraphTextItem().setTitle('Top 3 problems for this task, most severe first');
-  form.addParagraphTextItem().setTitle('What works well and should be kept?');
+  form.addParagraphTextItem()
+    .setTitle('Issues')
+    .setHelpText('One per line: which screen, what goes wrong, and which heuristic (H1–H10). Leave blank if none.');
+  form.addGridItem()
+    .setTitle('Severity of issues for each heuristic')
+    .setHelpText('0 = no issue, 1 = cosmetic, 2 = minor, 3 = major, 4 = catastrophe (must fix).')
+    .setRows(HEURISTIC_NAMES.map((h, i) => `H${i + 1} ${h}`))
+    .setColumns(['0', '1', '2', '3', '4'])
+    .setRequired(true);
+  form.addParagraphTextItem()
+    .setTitle('Recommendations')
+    .setHelpText('How would you fix each issue? Match them to the issues above.');
+  form.addParagraphTextItem().setTitle('What worked well in this task?');
+  return page;
+}
+
+function addTaskPicker_(form, round) {
+  const page = form.addPageBreakItem()
+    .setTitle(`Task ${round}`)
+    .setHelpText(round === 2 ? 'Pick a different task from your Task 1.' : 'Pick the task you were assigned.');
+  const picker = form.addMultipleChoiceItem()
+    .setTitle(`Which task are you evaluating as Task ${round}?`)
+    .setRequired(true);
+  return { page, picker };
+}
+
+function createHeuristicForm() {
+  const form = FormApp.create('TravelBuddy – Heuristic evaluation workbook');
+  form.setDescription(
+    'MSE 343 Group 17. Based on Jakob Nielsen\'s 10 usability heuristics ' +
+    '(nngroup.com/articles/ten-usability-heuristics).\n\n' +
+    'You will evaluate 2 tasks. For each one: pick the task, do it in the app, then answer the questions ' +
+    'tailored to that task, list any issues, rate their severity and suggest fixes.'
+  );
+  form.setCollectEmail(false);
+  form.setProgressBar(true);
+
+  // Header: Evaluator / Date / Product
+  form.addTextItem().setTitle('Evaluator ID').setHelpText('E1, E2, ... No names.').setRequired(true);
+  form.addDateItem().setTitle('Date').setRequired(true);
+  form.addMultipleChoiceItem()
+    .setTitle('Product')
+    .setChoiceValues(['TravelBuddy web app', 'TravelBuddy mobile app'])
+    .setRequired(true);
+
+  // Task 1: picker + 6 tailored sections
+  const t1 = addTaskPicker_(form, 1);
+  const t1Pages = HE_TASKS.map((t, i) => addTaskSection_(form, 1, t, i));
+
+  // Task 2: picker + 6 tailored sections
+  const t2 = addTaskPicker_(form, 2);
+  const t2Pages = HE_TASKS.map((t, i) => addTaskSection_(form, 2, t, i));
+
+  // Overall
+  const overall = form.addPageBreakItem().setTitle('Overall');
+  form.addParagraphTextItem().setTitle('Top 3 problems across both tasks, most severe first');
   form.addParagraphTextItem().setTitle('Any other comments?');
 
-  form.setConfirmationMessage('Thanks! Submit another response for your next task.');
+  // Branching: each picker jumps to the chosen task's section.
+  t1.picker.setChoices(HE_TASKS.map((t, i) => t1.picker.createChoice(`${i + 1}. ${t.title}`, t1Pages[i])));
+  t2.picker.setChoices(HE_TASKS.map((t, i) => t2.picker.createChoice(`${i + 1}. ${t.title}`, t2Pages[i])));
+
+  // After a task section, skip the remaining task sections.
+  // (A page break's "go to" applies when leaving the section just before it.)
+  for (let i = 1; i < HE_TASKS.length; i++) {
+    t1Pages[i].setGoToPage(t2.page);   // leaving Task 1 section i-1 → Task 2 picker
+    t2Pages[i].setGoToPage(overall);   // leaving Task 2 section i-1 → Overall
+  }
+
+  form.setConfirmationMessage('Thanks for your evaluation!');
   const sheet = SpreadsheetApp.create('TravelBuddy heuristic evaluation – responses');
   form.setDestination(FormApp.DestinationType.SPREADSHEET, sheet.getId());
 
