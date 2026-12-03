@@ -81,6 +81,16 @@ function idItem_(form) {
     .setRequired(true);
 }
 
+// Which 5 of the 10 heuristic statements (0-based, see HE_TASKS[i].checks) participants rate per task.
+const PARTICIPANT_PICKS = [
+  [0, 2, 5, 7, 8], // Search: status, control, recall, minimalist, error recovery
+  [0, 1, 2, 4, 9], // Organize: status, match, control, error prevention, help
+  [0, 2, 4, 5, 9], // Join: status, control, error prevention, recall, help
+  [0, 2, 4, 5, 8], // Full trip: status, control, error prevention, recall, error recovery
+  [0, 2, 3, 6, 7], // Discover: status, control, consistency, efficiency, minimalist
+  [0, 2, 4, 6, 9], // Chat: status, control, error prevention, efficiency, help
+];
+
 function createParticipantForm_(sheet) {
   const form = FormApp.create('TravelBuddy – Participant questionnaire');
   form.setDescription(
@@ -112,13 +122,16 @@ function createParticipantForm_(sheet) {
       .setChoiceValues(['Yes, easily', 'Yes, with some difficulty', 'Only partly', 'No, I gave up'])
       .setRequired(true);
 
-    // One statement per Nielsen heuristic, tailored to this task (from the heuristic workbook)
-    form.addGridItem()
-      .setTitle('How much do you agree with each statement about this task?')
-      .setHelpText('Pick N/A if a statement did not apply to what you did.')
-      .setRows(task.checks)
-      .setColumns(['1 – Strongly disagree', '2', '3', '4', '5 – Strongly agree', 'N/A'])
-      .setRequired(true);
+    // 5 statements per task, each tied to one of Nielsen's heuristics (from the workbook).
+    // Separate questions (not a grid) so the full statement is readable.
+    PARTICIPANT_PICKS[idx].forEach((h) => {
+      form.addScaleItem()
+        .setTitle(task.checks[h])
+        .setHelpText(`H${h + 1} ${HEURISTIC_NAMES[h]}`)
+        .setBounds(1, 5)
+        .setLabels('Strongly disagree', 'Strongly agree')
+        .setRequired(true);
+    });
 
     form.addParagraphTextItem()
       .setTitle('What problems did you run into, and on which screen? (optional)');
