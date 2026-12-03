@@ -1,24 +1,18 @@
 /**
- * TravelBuddy usability evaluation – builds two Google Forms + a response sheet.
+ * TravelBuddy usability evaluation – builds Google Forms + response sheets.
  *
  * How to run:
  *   1. Go to https://script.google.com  →  New project
  *   2. Paste this whole file in, replacing the sample code
- *   3. Click Run (function: createAll) and allow the permissions
- *   4. Open View → Logs (or Execution log) for the form links
+ *   3. Pick a function and click Run, then allow the permissions:
+ *        createAll            → Participant questionnaire + Observer sheet
+ *        createHeuristicForm  → Heuristic evaluation workbook
+ *   4. Open the Execution log for the form links
  *
- * Form 1 – Participant form: consent, per-task ratings (SEQ + confidence), SUS, debrief.
- * Form 2 – Observer sheet: time on task, success, errors, help requests, notes.
- * No emails or names are collected; participants are identified by ID only (P1, P2...).
+ * Every form asks for 2 tasks: a "Task 1" page where the person picks one of
+ * the 6 tasks (only that task's questions are shown), then "Task 2" the same way.
+ * No emails or names are collected; people are identified by ID only (P1, E1...).
  */
-
-const TASKS = [
-  'Task 1: Sign up and find where trips, messages and notifications are.',
-  'Task 2: Find a day trip under $80 this month, open Quebec City, check who is going and your cost, then join.',
-  'Task 3: Try to join Mont-Tremblant (full), join the waitlist, then leave it.',
-  'Task 4: In Discover, open a trip story, check its itinerary and budget, tap a tag, filter similar trips, then use "Find trips to" that place.',
-  'Task 5: Open the group chat for a trip you joined and send a message.',
-];
 
 const SUS = [
   'I think that I would like to use this app frequently.',
@@ -32,6 +26,41 @@ const SUS = [
   'I felt very confident using the app.',
   'I needed to learn a lot of things before I could get going with this app.',
 ];
+
+/**
+ * Adds "Task 1" and "Task 2" pickers. Picking a task jumps to that task's
+ * section only; after it, the form skips to the next picker (or to `endPage`).
+ * addSection(round, task, idx) must add a page break + questions and return the page break.
+ * Returns { firstPicker } so the caller can jump to it.
+ */
+function addTaskRounds_(form, addSection, makeEndPage) {
+  const rounds = [1, 2].map((round) => {
+    const page = form.addPageBreakItem()
+      .setTitle(`Task ${round}`)
+      .setHelpText(round === 1 ? 'Pick the task you were given.' : 'Pick your second task (different from Task 1).');
+    const picker = form.addMultipleChoiceItem()
+      .setTitle(`Which task are you doing as Task ${round}?`)
+      .setRequired(true);
+    const sections = HE_TASKS.map((t, i) => addSection(round, t, i));
+    return { page, picker, sections };
+  });
+  const endPage = makeEndPage();
+
+  rounds.forEach((r, ri) => {
+    r.picker.setChoices(HE_TASKS.map((t, i) => r.picker.createChoice(`${i + 1}. ${t.title}`, r.sections[i])));
+    const next = ri === 0 ? rounds[1].page : endPage;
+    // A page break's "go to" applies when leaving the section just before it,
+    // so this makes every task section (except the last, which flows on) skip ahead.
+    for (let i = 1; i < r.sections.length; i++) r.sections[i].setGoToPage(next);
+  });
+  return { firstPicker: rounds[0].page };
+}
+
+function taskPage_(form, round, task, idx) {
+  return form.addPageBreakItem()
+    .setTitle(`Task ${round}: ${idx + 1}. ${task.title}`)
+    .setHelpText(`Task: ${task.steps}`);
+}
 
 function createAll() {
   const sheet = SpreadsheetApp.create('TravelBuddy evaluation – responses');
@@ -69,31 +98,27 @@ function createParticipantForm_(sheet) {
     .setRequired(true);
   idItem_(form);
 
-  // One page per task
-  const firstTaskPage = form.addPageBreakItem().setTitle(TASKS[0]);
-  consent.setChoices([
-    consent.createChoice('I agree', firstTaskPage),
-    consent.createChoice('I do not agree', FormApp.PageNavigationType.SUBMIT),
-  ]);
-  TASKS.forEach((task, i) => {
-    if (i > 0) form.addPageBreakItem().setTitle(task);
+  // Task 1 / Task 2, each picked from the 6 tasks
+  const { firstPicker } = addTaskRounds_(form, (round, task, idx) => {
+    const page = taskPage_(form, round, task, idx);
     form.addScaleItem()
       .setTitle('Overall, how easy or difficult was this task?')
-      .setBounds(1, 5)
-      .setLabels('Very difficult', 'Very easy')
-      .setRequired(true);
+      .setBounds(1, 5).setLabels('Very difficult', 'Very easy').setRequired(true);
     form.addScaleItem()
       .setTitle('How confident are you that you completed the task correctly?')
-      .setBounds(1, 5)
-      .setLabels('Not at all confident', 'Very confident')
-      .setRequired(true);
+      .setBounds(1, 5).setLabels('Not at all confident', 'Very confident').setRequired(true);
     form.addParagraphTextItem().setTitle('Anything confusing or frustrating? (optional)');
-  });
-
-  // SUS
-  form.addPageBreakItem()
+    return page;
+  }, () => form.addPageBreakItem()
     .setTitle('About the app overall')
-    .setHelpText('Choose the option that best matches how you feel right now.');
+    .setHelpText('Choose the option that best matches how you feel right now.'));
+
+  consent.setChoices([
+    consent.createChoice('I agree', firstPicker),
+    consent.createChoice('I do not agree', FormApp.PageNavigationType.SUBMIT),
+  ]);
+
+  // SUS (on the "About the app overall" page)
   form.addGridItem()
     .setTitle('System Usability Scale')
     .setRows(SUS)
@@ -131,25 +156,25 @@ function createObserverForm_(sheet) {
     .setChoiceValues(['Web (laptop)', 'Mobile app'])
     .setRequired(true);
 
-  const number = FormApp.createTextValidation()
+  const number = () => FormApp.createTextValidation()
     .setHelpText('Enter a number')
     .requireNumberGreaterThanOrEqualTo(0)
     .build();
 
-  TASKS.forEach((task) => {
-    form.addPageBreakItem().setTitle(task);
-    form.addTextItem().setTitle('Time on task (seconds)').setValidation(number).setRequired(true);
+  addTaskRounds_(form, (round, task, idx) => {
+    const page = taskPage_(form, round, task, idx);
+    form.addTextItem().setTitle('Time on task (seconds)').setValidation(number()).setRequired(true);
     form.addMultipleChoiceItem()
       .setTitle('Outcome')
       .setChoiceValues(['Success', 'Partial (needed a hint)', 'Fail / gave up'])
       .setRequired(true);
-    form.addTextItem().setTitle('Number of errors (wrong clicks, dead ends, back button)').setValidation(number);
-    form.addTextItem().setTitle('Number of clicks to complete').setValidation(number);
-    form.addTextItem().setTitle('Number of help requests').setValidation(number);
+    form.addTextItem().setTitle('Number of errors (wrong clicks, dead ends, back button)').setValidation(number());
+    form.addTextItem().setTitle('Number of clicks to complete').setValidation(number());
+    form.addTextItem().setTitle('Number of help requests').setValidation(number());
     form.addParagraphTextItem().setTitle('Observations and think-aloud quotes');
-  });
+    return page;
+  }, () => form.addPageBreakItem().setTitle('Session wrap-up'));
 
-  form.addPageBreakItem().setTitle('Session wrap-up');
   form.addParagraphTextItem().setTitle('Biggest usability issues seen in this session');
 
   form.setDestination(FormApp.DestinationType.SPREADSHEET, sheet.getId());
@@ -318,16 +343,6 @@ function addTaskSection_(form, round, task, idx) {
   return page;
 }
 
-function addTaskPicker_(form, round) {
-  const page = form.addPageBreakItem()
-    .setTitle(`Task ${round}`)
-    .setHelpText(round === 2 ? 'Pick a different task from your Task 1.' : 'Pick the task you were assigned.');
-  const picker = form.addMultipleChoiceItem()
-    .setTitle(`Which task are you evaluating as Task ${round}?`)
-    .setRequired(true);
-  return { page, picker };
-}
-
 function createHeuristicForm() {
   const form = FormApp.create('TravelBuddy – Heuristic evaluation workbook');
   form.setDescription(
@@ -347,29 +362,11 @@ function createHeuristicForm() {
     .setChoiceValues(['TravelBuddy web app', 'TravelBuddy mobile app'])
     .setRequired(true);
 
-  // Task 1: picker + 6 tailored sections
-  const t1 = addTaskPicker_(form, 1);
-  const t1Pages = HE_TASKS.map((t, i) => addTaskSection_(form, 1, t, i));
-
-  // Task 2: picker + 6 tailored sections
-  const t2 = addTaskPicker_(form, 2);
-  const t2Pages = HE_TASKS.map((t, i) => addTaskSection_(form, 2, t, i));
-
-  // Overall
-  const overall = form.addPageBreakItem().setTitle('Overall');
+  // Task 1 / Task 2, each picked from the 6 tasks, with tailored questions
+  addTaskRounds_(form, (round, task, idx) => addTaskSection_(form, round, task, idx),
+    () => form.addPageBreakItem().setTitle('Overall'));
   form.addParagraphTextItem().setTitle('Top 3 problems across both tasks, most severe first');
   form.addParagraphTextItem().setTitle('Any other comments?');
-
-  // Branching: each picker jumps to the chosen task's section.
-  t1.picker.setChoices(HE_TASKS.map((t, i) => t1.picker.createChoice(`${i + 1}. ${t.title}`, t1Pages[i])));
-  t2.picker.setChoices(HE_TASKS.map((t, i) => t2.picker.createChoice(`${i + 1}. ${t.title}`, t2Pages[i])));
-
-  // After a task section, skip the remaining task sections.
-  // (A page break's "go to" applies when leaving the section just before it.)
-  for (let i = 1; i < HE_TASKS.length; i++) {
-    t1Pages[i].setGoToPage(t2.page);   // leaving Task 1 section i-1 → Task 2 picker
-    t2Pages[i].setGoToPage(overall);   // leaving Task 2 section i-1 → Overall
-  }
 
   form.setConfirmationMessage('Thanks for your evaluation!');
   const sheet = SpreadsheetApp.create('TravelBuddy heuristic evaluation – responses');
