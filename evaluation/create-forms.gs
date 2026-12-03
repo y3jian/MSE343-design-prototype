@@ -107,7 +107,25 @@ function createParticipantForm_(sheet) {
     form.addScaleItem()
       .setTitle('How confident are you that you completed the task correctly?')
       .setBounds(1, 5).setLabels('Not at all confident', 'Very confident').setRequired(true);
-    form.addParagraphTextItem().setTitle('Anything confusing or frustrating? (optional)');
+    form.addMultipleChoiceItem()
+      .setTitle('Did you complete the task?')
+      .setChoiceValues(['Yes, easily', 'Yes, with some difficulty', 'Only partly', 'No, I gave up'])
+      .setRequired(true);
+
+    // One statement per Nielsen heuristic, tailored to this task (from the heuristic workbook)
+    form.addGridItem()
+      .setTitle('How much do you agree with each statement about this task?')
+      .setHelpText('Pick N/A if a statement did not apply to what you did.')
+      .setRows(task.checks)
+      .setColumns(['1 – Strongly disagree', '2', '3', '4', '5 – Strongly agree', 'N/A'])
+      .setRequired(true);
+
+    form.addParagraphTextItem()
+      .setTitle('What problems did you run into, and on which screen? (optional)');
+    form.addParagraphTextItem()
+      .setTitle('How would you change the app to fix them? (optional)');
+    form.addParagraphTextItem()
+      .setTitle('What worked well in this task? (optional)');
     return page;
   }, () => form.addPageBreakItem()
     .setTitle('About the app overall')
